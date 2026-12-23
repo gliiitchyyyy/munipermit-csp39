@@ -9,9 +9,12 @@ type Notice = { id: number; category: string; message: string; created_at: strin
 type Metrics = { by_status: { status: string; count: number }[]; average_review_days: number; decided_within_30_percent: number };
 
 const readToken = () => sessionStorage.getItem('munipermit-token') || '';
+// Vercel: VITE_API_BASE_URL=https://your-render-service.onrender.com
+// Docker local: unset it, and Vite continues to proxy /api to the backend.
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '') + '/api';
 async function api(path: string, method = 'GET', data?: object | FormData): Promise<any> {
   const form = data instanceof FormData;
-  const response = await fetch('/api' + path, {
+  const response = await fetch(apiBase + path, {
     method,
     headers: {
       ...(readToken() ? { Authorization: 'Token ' + readToken() } : {}),
@@ -219,7 +222,7 @@ export default function App() {
   const downloadDocument = async (id: number, field: string) => {
     setBusy(true);
     try {
-      const response = await fetch('/api/applications/' + id + '/documents/' + field, {
+      const response = await fetch(apiBase + '/applications/' + id + '/documents/' + field, {
         headers: { Authorization: 'Token ' + readToken() },
       });
       if (!response.ok) throw new Error('File access denied or file unavailable.');

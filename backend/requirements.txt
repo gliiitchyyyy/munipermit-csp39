@@ -6,3 +6,7 @@ python-dateutil>=2.9,<3
 pytest>=8,<10
 pytest-django>=4.11,<5
 pytest-cov>=6,<8
+dj-database-url>=2.3,<4
+django-cors-headers>=4.7,<5
+whitenoise>=6.9,<7
+django-storages[s3]>=1.14,<2
