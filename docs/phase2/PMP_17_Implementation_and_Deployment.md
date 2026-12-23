@@ -42,3 +42,12 @@ These are reproduction instructions, **not a record of completed deployment**.
 ## 17.5 Rollback and pilot
 
 Before deployment, tag the tested commit, back up the database and file store, capture migration version, record environment settings without secrets. On failure, stop writes, restore matching application/database/file versions, run smoke tests, document the incident, and obtain go/no-go decision. Two-month one-district pilot, clerk/reviewer training and citywide expansion recommendation are future plans, not current facts.
+
+
+## 17.6 Online-hosting implementation status (24 December 2026)
+
+Deployment configuration was committed to `phase2/mvp`: Vercel Vite static frontend, Render Docker/Gunicorn Django backend and Neon SSL PostgreSQL via `DATABASE_URL`. Environment-specific CORS, allowed hosts, a dedicated `FRONTEND_URL`, HTTPS security flags, static handling, optional private S3-compatible file storage and an opt-in fictional stage-account bootstrap are implemented. A production configuration test suite and GitHub Actions run validate the preparation (run [51464833387](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51464833387): 33 backend tests passed with 85.39% application-code coverage, frontend build passed). This **does not mean that hosting has been provisioned**.
+
+Actual Vercel / Render / Neon account connection, resource creation, database initialization, persisted file storage, public hostname setup, deployed smoke tests and an online demonstration URL remain **blocked by missing hosting-provider authorization**. Cloudflare's connected account reported that R2 is not enabled; no paid product was activated. To avoid losing private drawings on Render's ephemeral free disk, enable persistent object storage before uploading real documents. For a strictly fictional rehearsal only, `ALLOW_EPHEMERAL_DEMO_FILES=1` is an explicit nonpersistent fallback. Never call this a production solution.
+
+The proposed three-provider deployment requires recording actual service IDs, deployed commit, environment variables (names only, never secrets), first migration logs, HTTPS checks, user-flow traces and rollback evidence after the provider accounts are connected.

@@ -38,3 +38,15 @@ Import the **same** GitHub repository, branch `phase2/mvp`, root directory `fron
 
 ## Constraints and operating notes
 Render free spins down after idle and has ephemeral disks; Neon free has usage limits. Public demo is not production municipal infrastructure. Municipal OIDC SSO, real mail, records retention, and independent OWASP/WCAG audit remain open sponsor issues. The production code refuses an unconfigured persistent object store unless ephemeral demo is explicitly opted in.
+
+
+## 5. Safe stage-account login for an online university discussion
+
+For a fictional demonstration without a connected email provider, provision private stage accounts with Render environment variables:
+```
+MUNIPERMIT_DEMO_MODE=1
+MUNIPERMIT_DEMO_PASSWORD=<unique password at least 12 characters, NOT committed to GitHub>
+```
+These accounts are created on backend start only with explicit opt-in. Remove `MUNIPERMIT_DEMO_MODE` immediately after the discussion. Real applicant registration requires real transactional email and verification.
+
+**Provider access requirement:** Vercel, Render and Neon must be connected to ChatGPT before this assistant can create their resources. As of 24 December 2026 they are not connected. The GitHub connection alone cannot deploy the three services.

@@ -35,3 +35,8 @@ Code, migration, initial tests and CI configuration exist in `phase2/mvp`; actua
 ## 20.5 Closure and lessons learned (pending)
 
 Closure package: complete PMP 0–20, architecture evidence, release tag, passing test report, load/security/accessibility findings, deployed demo URL and smoke tests, support handover, risk/issue/change logs, lessons learned, contribution evidence, and TA signature. Lessons must reflect actual implementation and group feedback; do not invent stakeholder interviews, meetings, peer reviews or sponsor decisions.
+
+
+## 20.6 Verified deployment-preparation increment (24 December 2026)
+
+A configuration increment added split-host deployment settings without replacing the core Django/React/PostgreSQL application. GitHub Actions for commit `648f14fe161d4559c7f108744498cbb1859dc686` completed successfully: **33 automated backend tests, 85.39% application-code coverage and successful frontend checks/build**. The source is in the draft `phase2/mvp` branch. GitHub Actions verification constitutes CI evidence, **not** Vercel, Render or Neon provisioning and not a published MVP. Cloudflare R2 is not activated. No sponsorship approval, cloud spend, real production metrics, or pilot operation is recorded. A public-live release record can only be opened after actual provider resources, a verified URL and an HTTPS end-to-end demonstration exist.

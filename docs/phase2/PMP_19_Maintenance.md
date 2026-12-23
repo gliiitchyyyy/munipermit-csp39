@@ -29,3 +29,8 @@ Phase 1 assumes **800 JOD/year** running support (2 h/week × 50 weeks × 8 JOD/
 - Bilingual UI, WCAG audits, browser matrix and usability tests.
 - Performance/load measurements, retention/backup/restore evidence.
 - Sponsor clarification of review-day and conditional-approval semantics.
+
+
+## 19.6 Staging deployment follow-up
+
+Known online deployment tasks: connect and configure Vercel/Render/Neon; verify SSL Postgres; configure restricted document storage; secure transactional email; automate hourly maintenance on a platform that supports scheduling; add live health alerts; perform a production-like restore; ensure consent and retention compliance. Stage-only fictional accounts must have a private password and an explicit opt-in rather than exposing published default credentials.

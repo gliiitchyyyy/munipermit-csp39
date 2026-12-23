@@ -27,3 +27,10 @@
 - TA's written decisions on Q01-Q06; true team contribution evidence and review.
 
 No claims of formal sponsor approval, a completed pilot, or independent security certification are made.
+
+
+## CI-Online-Preparation — 24 December 2026
+
+Source commit `648f14fe161d4559c7f108744498cbb1859dc686`: [GitHub Actions run 51464833387](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51464833387) completed with **33 passing backend tests**, **85.39% backend application-code coverage**, and **passing React TypeScript/Vite checks**. Tests cover production configuration and private, opt-in fictional stage account bootstrap.
+
+**Deployment evidence:** Not yet established. No live Vercel URL, Render service instance or Neon database has been created in connected hosting accounts. A passing CI job is not a public deployment test.

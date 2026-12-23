@@ -35,3 +35,8 @@ Applicant: create account, verify email, submit and track, provide receipt and r
 - [ ] Runbooks, user guides and training evidence
 - [ ] Production monitoring and an executed restore drill
 - [ ] Formal acceptance and support transition record
+
+
+## 18.6 Online operations readiness
+
+Free Render web services may spin down when idle and their local disks are ephemeral, so availability and persistence targets cannot be asserted from successful local tests. The current GitHub deployment guide requires a durable private object store for engineering drawings, an approved email transport for applicant verification, and an externally managed business-rules scheduler. A public endpoint does not automatically constitute approved departmental operations or municipal SSO.
