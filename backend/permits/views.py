@@ -73,6 +73,12 @@ def login(request):
                      "role": p.role, "department": p.department})
 
 
+@api_view(["POST"])
+def logout(request):
+    Token.objects.filter(user=request.user).delete()
+    return Response({"message": "Signed out."})
+
+
 @api_view(["GET"])
 def me(request):
     p = profile(request.user)

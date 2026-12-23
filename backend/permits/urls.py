@@ -5,6 +5,7 @@ urlpatterns = [
     path("auth/register", views.register),
     path("auth/verify", views.verify_email),
     path("auth/login", views.login),
+    path("auth/logout", views.logout),
     path("auth/me", views.me),
     path("applications", views.ApplicationListCreate.as_view()),
     path("applications/<int:pk>", views.ApplicationDetail.as_view()),

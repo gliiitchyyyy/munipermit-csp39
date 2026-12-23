@@ -85,7 +85,11 @@ export default function App() {
     sessionStorage.setItem('munipermit-token', data.token);
     setAccount(data); await loadData();
   };
-  const logout = () => { sessionStorage.removeItem('munipermit-token'); setAccount(null); setCases([]); setSelected(null); setTab('applications'); };
+  const logout = async () => {
+    try { await api('/auth/logout', 'POST', {}); }
+    catch (e) { console.warn('Server token revocation failed:', e); }
+    finally { sessionStorage.removeItem('munipermit-token'); setAccount(null); setCases([]); setSelected(null); setTab('applications'); }
+  };
   const submit = async () => {
     const data = new FormData();
     Object.entries(application).forEach(([key, value]) => data.append(key, value));

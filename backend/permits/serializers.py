@@ -31,6 +31,8 @@ class ApplicationSerializer(serializers.ModelSerializer):
             value = data.get(field)
             if value is None:
                 raise serializers.ValidationError({field: "This document is required."})
+            if not value.name.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
+                raise serializers.ValidationError({field: "Only PDF and image files are supported."})
             if value.size > 10 * 1024 * 1024:
                 raise serializers.ValidationError({field: "Maximum file size is 10 MB."})
         return data
