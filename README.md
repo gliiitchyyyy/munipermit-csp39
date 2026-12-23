@@ -1,17 +1,27 @@
-# MuniPermit — CSP39 / SE440
+# MuniPermit — SE440 / CSP39
 
-Academic MVP of the Building Permit Application and Review System. Phase 1 was planning, Phase 2 is implementation and evidence. The system uses **React + TypeScript**, **Django REST Framework**, **PostgreSQL**, and **Docker Compose**.
+Building Permit Application & Review System for the academic municipal scenario. Source includes **React + TypeScript**, **Django REST Framework**, **PostgreSQL**, **Docker Compose** and verified automated workflows.
 
-## Run locally
+## Quick start (local demo)
 
-1. Install Docker Desktop and Docker Compose.
-2. For local development: `docker compose up --build -d`.
-3. Initialize fictional demonstration accounts: `docker compose exec backend python manage.py seed_demo`.
-4. Open **http://localhost:3000**. Backend API: **http://localhost:8000/api/**.
+```bash
+docker compose up --build -d
+docker compose exec backend python manage.py seed_demo
+```
 
-The demo creates seven fictional accounts named `demo_applicant`, `demo_clerk`, `demo_zoning`, `demo_structural`, `demo_fire`, `demo_director`, and `demo_admin` with initial password `DemoPass!2026`. **Demo only**. Do not deploy these credentials. For real deployment supply `DJANGO_DEBUG=0`, a unique strong `DJANGO_SECRET_KEY`, a secure database password and HTTPS reverse proxy; the current compose file is **not production-ready**.
+Open **http://localhost:3000**. To stop without erasing data: `docker compose down`.
 
-### Test
+Fictional demo accounts: `demo_applicant`, `demo_clerk`, `demo_zoning`, `demo_structural`, `demo_fire`, `demo_director`, `demo_admin`. Development-only initial password: `DemoPass!2026`. Never deploy these accounts/passwords on the public Internet.
+
+Optional pilot-scale **fictional** dataset:
+
+```bash
+docker compose exec backend python manage.py seed_pilot --count 500
+```
+
+This creates 500 synthetic cases, 12 synthetic reviewers, and demonstration dashboard metrics. It does **not** simulate an actual two-month municipal pilot; its document paths intentionally reference placeholders.
+
+## Tests
 
 ```bash
 docker compose exec backend pytest -q
@@ -19,38 +29,30 @@ docker compose exec backend python manage.py check
 docker compose exec backend python manage.py maintenance
 ```
 
+See GitHub Actions for automated PostgreSQL tests, TypeScript build and Docker full-stack HTTP smoke; release QA workflows additionally exercise a synthetic 200-user load and backup/restore rehearsal.
+
 ## Workflow
 
-1. Applicant submits zoning data and three documents; server calculates fee.
-2. Applicant records an external payment receipt; clerk verifies and passes completeness.
-3. Django atomically opens parallel zoning, structural and fire reviews.
-4. Reviewers independently approve, conditionally approve, reject, or request information (clock paused); rejection blocks issuance.
-5. On three approving decisions, director may issue one numbered permit. Expiry is one year; one six-month extension is supported for valid unstarted permits.
-6. Scheduled maintenance handles day-25/30 notifications, information lapses and expiry.
-7. Public register lists non-personal fields only.
+1. Applicant verifies email, submits address/zone/floors/area and three private documents.
+2. Fee computed as max(50 JOD, 0.5 x floor area). Applicant records receipt reference; clerk verifies and checks completeness.
+3. Exactly three independent zoning, structural and fire reviews open atomically.
+4. Approve, approve with conditions, reject or request information. Request pauses clock; reply requires clerk recheck; 60-day lapse if unanswered.
+5. Day-25 reminder and day-30 director escalation from accumulated active days.
+6. Director can issue a numbered permit only after three approvals; service transaction and PostgreSQL trigger enforce the rule. One-year expiry and one six-month extension.
+7. Public register excludes applicant personal details. Applicant tracking, audit records, dashboard and bilingual (core) UI are included.
 
-*Not implemented for production:* real municipal SSO, live identity/land integrations, automated email delivery, production security hardening, certified backup/restore, 200-user load verification, bilingual WCAG audit, official sponsor acceptance and a real two-month municipal pilot. No claims of completion are made for these items.
+## Documentation
 
-## Repository structure
+- `CSP_39_Brief.pdf` — official academic requirements.
+- `MuniPermit-CSP39-Phase1.pdf` — historical planning baseline, not proof of an implemented MVP.
+- `docs/phase2/PROJECT_STATUS.md` — evidence and actual project status.
+- `docs/phase2/IMPLEMENTATION_PLAN.md` — three-sprint scope mapping.
+- `docs/phase2/PMP_17_Implementation_and_Deployment.md` through `PMP_20_Monitoring_Control_and_Closure.md`.
+- `docs/phase2/TEST_EVIDENCE.md`, `RELEASE_CHECKLIST.md`, `SECURITY_AND_ACCESSIBILITY_QA.md`.
+- `docs/phase2/USER_GUIDE_EN_AR.md`, `DISCUSSION_GUIDE.md`, `AI_USE.md`.
 
-```
-backend/     Django models, API, business services, tests
-frontend/    React/TypeScript interface
-docs/        Original official CSP39 brief and Phase 1 document
-.github/     CI workflow
-docker-compose.yml
-```
+## Safety, integrity and limitations
 
-## Academic integrity
+**Not production-ready.** Municipal staff OIDC SSO, live land-registry integration, real SMTP, secure public HTTPS hosting, full OWASP/WCAG reviews, 200-user load validation, backup/restore and real operating uptime require evidence and/or sponsor decisions. Docker Compose uses local demonstration defaults. Deploy only after removing demo accounts, setting strong secrets, privacy-safe storage and independent review.
 
-The phase-2 source was initially scaffolded with ChatGPT assistance. Real contributions, tests, project decisions, revisions and authorship must be accurately attributed. Do not fabricate commits or attendance. See `docs/phase2/AI_USE.md`.
-
-## Policy decisions awaiting TA confirmation
-
-- Q01: working vs calendar days for review clock
-- Q02: whether conditional approval counts toward three-approval gate
-- Q03/Q04: overlapping information requests and clerk recheck
-- Q05: construction-start effect on expiry
-- Q06: whether test identity/land adapters are acceptable
-
-This prototype currently uses elapsed 24-hour active intervals; policy must be confirmed before sponsor acceptance.
+The code and report scaffolding were created with ChatGPT assistance, disclosed in the AI-use log. Do not falsely attribute commits to group members or claim a municipal pilot, sponsor sign-off, or tests not actually performed.
