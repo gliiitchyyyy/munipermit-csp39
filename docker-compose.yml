@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: munipermit
+      POSTGRES_USER: munipermit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-development_password_change_me}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U munipermit -d munipermit"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: munipermit
+      POSTGRES_USER: munipermit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-development_password_change_me}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-unsafe-local-dev-secret}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      FRONTEND_URL: http://localhost:3000
+    command: sh -c "python manage.py migrate --noinput && gunicorn munipermit.wsgi:application --bind 0.0.0.0:8000 --workers 2"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploaded_files:/app/protected_uploads
+    ports:
+      - "127.0.0.1:8000:8000"
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  database_data:
+  uploaded_files:

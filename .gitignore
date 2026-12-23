@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+*.sqlite3
+*.log
+.venv/
+node_modules/
+dist/
+.coverage
+htmlcov/
+.pytest_cache/
+backend/protected_uploads/
+backend/staticfiles/
+.DS_Store
