@@ -19,7 +19,7 @@ Ticket fields: ID, timestamp, reporter, owner, severity, affected application, i
 
 ## 18.3 Monitoring, backups and restoration
 
-Monitor backend uptime, queue/job execution, review day-25/day-30 notifications, 60-day lapses, permit expiry, storage, and failed authentications. The `python manage.py maintenance` management command currently performs scheduled business-rule processing but must be installed in an external scheduler (hourly per baseline); it is not automatically scheduled in Docker Compose.
+Monitor backend uptime, queue/job execution, review day-25/day-30 notifications, 60-day lapses, permit expiry, storage, and failed authentications. The `python manage.py maintenance` management command currently performs scheduled business-rule processing and is called hourly by the dedicated Docker Compose scheduler service. Production needs an independently supervised scheduler with alerting and an uptime monitor.
 
 Proposed daily PostgreSQL and drawing-file backups, retention and encryption controls, offsite copy, and tested end-to-end restore. A ten-year records-retention goal is a *policy requirement* and cannot be demonstrated during the term.
 
