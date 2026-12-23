@@ -1,0 +1,44 @@
+name: Extended release QA - performance and recovery
+on:
+  push:
+    branches: ['phase2/mvp']
+    paths: ['infra/release-qa.marker']
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start complete demonstration stack
+        run: docker compose up --build -d --wait
+      - name: Seed demo users
+        run: docker compose exec -T backend python manage.py seed_demo
+      - name: Verify end-to-end API HTTP path
+        run: |
+          python -m pip install requests "locust>=2.37,<3"
+          python infra/api_smoke.py
+      - name: Seed 500 fictitious applications and 12 reviewers
+        run: docker compose exec -T backend python manage.py seed_pilot --count 500
+      - name: Validate director metrics on seeded data
+        run: python infra/check_pilot_metrics.py
+      - name: Test database and protected file restore
+        run: python infra/restore_drill.py
+      - name: Read-only 200-virtual-user load test
+        run: |
+          locust -f infra/locustfile.py --headless --users 200 --spawn-rate 40 --run-time 45s --host http://127.0.0.1:3000 --csv /tmp/munipermit_load --only-summary
+          python infra/check_load.py /tmp/munipermit_load_stats.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: munipermit-locust-synthetic-results
+          path: /tmp/munipermit_load*.csv
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail 120
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose down --volumes
