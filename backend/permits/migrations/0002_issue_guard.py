@@ -17,7 +17,7 @@ def enable_issue_guard(apps, schema_editor):
                 SELECT status INTO application_state
                   FROM permits_application WHERE id = NEW.application_id FOR UPDATE;
                 IF application_state IS DISTINCT FROM 'in_review' THEN
-                    RAISE EXCEPTION 'Permit issuance requires application in review';
+                    RAISE EXCEPTION 'Permit issuance requires application in review' USING ERRCODE = '23514';
                 END IF;
                 SELECT COUNT(*), COUNT(*) FILTER (WHERE decision IN ('approved', 'conditional'))
                   INTO total_reviews, allowed_reviews
@@ -30,7 +30,7 @@ def enable_issue_guard(apps, schema_editor):
                               WHERE application_id = NEW.application_id AND department = 'structural' AND decision IN ('approved','conditional')) OR
                    NOT EXISTS(SELECT 1 FROM permits_departmentreview
                               WHERE application_id = NEW.application_id AND department = 'fire' AND decision IN ('approved','conditional')) THEN
-                    RAISE EXCEPTION 'All three independent departmental approvals are required';
+                    RAISE EXCEPTION 'All three independent departmental approvals are required' USING ERRCODE = '23514';
                 END IF;
                 RETURN NEW;
             END;
