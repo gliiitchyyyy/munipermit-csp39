@@ -1,6 +1,8 @@
 from datetime import timedelta
 from django.contrib.auth import authenticate, get_user_model
 from django.db.models import Count
+from django.http import FileResponse, Http404
+from pathlib import Path
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.authtoken.models import Token
@@ -142,6 +144,10 @@ def completeness(request, pk):
         if not note:
             raise ValidationError("A reason is required.")
         audit(request.user, app, "completeness_returned", notes=note)
+        Notification.objects.update_or_create(
+            user=app.applicant, application=app, category="completeness_returned",
+            defaults={"message": "Completeness check needs correction: " + note[:245]},
+        )
         return Response({"status": "returned", "notes": note})
     app = start_review(app, request.user)
     return Response({"status": app.status, "reviews": app.reviews.count()})
@@ -251,3 +257,33 @@ def audit_log(request):
     require_role(request.user, Profile.Role.ADMIN)
     return Response(list(AuditEntry.objects.all()[:100].values("id", "actor_id", "application_id",
                                                             "action", "details", "created_at")))
+
+
+@api_view(["GET"])
+def private_document(request, pk, field):
+    """Stream an application document only to its owner or staff assigned to the case."""
+    if field not in {"site_plan", "structural_drawing", "ownership_deed"}:
+        raise Http404
+    app = get_case(pk)
+    role = profile(request.user).role
+    if role == Profile.Role.APPLICANT and app.applicant_id != request.user.pk:
+        raise PermissionDenied("Not your document.")
+    if role == Profile.Role.REVIEWER and not app.reviews.filter(
+            department=profile(request.user).department).exists():
+        raise PermissionDenied("Reviewer is not assigned to this application.")
+    if role not in (Profile.Role.APPLICANT, Profile.Role.CLERK, Profile.Role.REVIEWER,
+                    Profile.Role.DIRECTOR, Profile.Role.ADMIN):
+        raise PermissionDenied("Not authorized.")
+    drawing = getattr(app, field)
+    if not drawing:
+        raise Http404
+    try:
+        file_handle = drawing.open("rb")
+    except (FileNotFoundError, OSError, ValueError):
+        raise Http404
+    audit(request.user, app, "document_accessed", field=field)
+    result = FileResponse(file_handle, as_attachment=True,
+                          filename=Path(drawing.name).name, content_type="application/octet-stream")
+    result["Cache-Control"] = "private, no-store, max-age=0"
+    result["X-Content-Type-Options"] = "nosniff"
+    return result

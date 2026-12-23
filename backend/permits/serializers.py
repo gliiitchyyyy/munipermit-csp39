@@ -45,7 +45,13 @@ class ApplicationSerializer(serializers.ModelSerializer):
         return active_review_days(obj)
 
     def get_reviews(self, obj):
-        return list(obj.reviews.values("id", "department", "decision", "notes"))
+        result = obj.reviews.all()
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            p = Profile.objects.filter(user=request.user).first()
+            if p and p.role == Profile.Role.REVIEWER:
+                result = result.filter(department=p.department)
+        return list(result.values("id", "department", "decision", "notes"))
 
     def get_permit(self, obj):
         permit = Permit.objects.filter(application=obj).first()
