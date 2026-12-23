@@ -67,7 +67,18 @@ export default function App() {
       }
     } catch (e) { setMessage((e as Error).message); }
   }
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('token');
+    if (window.location.pathname === '/verify' && verifyToken) {
+      api('/auth/verify', 'POST', { token: verifyToken })
+        .then(() => setMessage('Email verified. You can now sign in.'))
+        .catch((e: Error) => setMessage(e.message))
+        .finally(() => { window.history.replaceState({}, '', '/'); loadData(); });
+    } else {
+      loadData();
+    }
+  }, []);
 
   const login = async () => {
     const data = await api('/auth/login', 'POST', { username: authValues.username, password: authValues.password });
