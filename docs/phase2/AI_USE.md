@@ -1,7 +1,8 @@
-# AI assistance log
+# Academic integrity and AI-use disclosure
 
-| Date | Tool | Purpose | Verification / ownership |
+| Date | Tool | Used for | Review / responsibility |
 |---|---|---|---|
-| 2026-12-23 | ChatGPT | Initial domain models, service logic, acceptance tests, API/UI and Docker scaffolding | AI-authored draft committed to phase2/mvp; subsequent execution and review must be recorded truthfully |
+| 23 Dec 2026 | ChatGPT | Django/PostgreSQL permit services, security/role model, React UI, test scenarios, Docker Compose, CI and PMP/guide drafting | Tool-generated changes committed to phase2/mvp. CI results are objective; sponsor decisions and personal student contributions are not claimed. |
+| 23 Dec 2026 | ChatGPT | Expanded private document access, PostgreSQL issue guard, Arabic/English UI, formal report working draft | Tests and acceptance limitations recorded; every member must verify and explain the content before academic submission. |
 
-Do not attribute the initial generated implementation to individual students who have not reviewed or modified it. Add review and testing records with actual dates and participant names as work occurs.
+Students remain responsible for accuracy and must identify work they actually contributed. Never manufacture team commits, test outcomes, attendance, approvals or demonstrations.

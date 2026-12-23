@@ -1,20 +1,24 @@
-# Phase 2 test evidence register
+# Phase 2 verification record (as of 23 December 2026)
 
-Record **actual results only**. The CI report is a reproducible execution reference, not a substitute for the full required acceptance, security, performance and usability evidence.
+**Evidence must be associated with a commit and real tool output.**
 
-| Evidence ID | Evidence | Source | Result |
-|---|---|---|---|
-| CI-01 | Django system check / migration drift / PostgreSQL migrations / pytest | [GitHub Actions run 51389219746](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51389219746), source commit `44c6add8e988e6ff25578780e8c8f2f1dff8c52e` | Workflow job concluded success |
-| CI-02 | TypeScript check and Vite build | Same run and source commit | Workflow job concluded success |
-| REG-01 | Applicant file/zone validation, foreign ownership, public register | `backend/permits/tests/test_api.py` | Automated as part of pytest; see CI-01 |
-| REG-02 | Receipt gate, three reviews, rejection, clock pause/restart, lapse and expiry | `backend/permits/tests/test_workflow.py` | Automated as part of pytest; see CI-01 |
-| NFR-01 | 200 virtual users, p95 <2 seconds | Not executed | Pending |
-| NFR-02 | Operating-window 99.5% uptime | Not measured | Pending |
-| NFR-03/04 | Municipal SSO and OWASP security checklist | Not fully executed | Pending |
-| NFR-05 | Privacy and file-access security review | Partial unit/API checks only | Pending full verification |
-| NFR-06/07 | Arabic/English WCAG audit, 4 browsers | Not executed | Pending |
-| NFR-08 | 70% backend statement coverage threshold | pytest-cov included, numeric threshold not yet independently recorded | Pending threshold confirmation |
-| NFR-09 | Backup/restore drill | Not executed | Pending |
-| NFR-10 | One-command fresh environment deployment | Compose files written; full local deployment not independently recorded | Pending |
+| Evidence | Verified result | Link |
+|---|---|---|
+| First Phase 2 full CI | Backend + frontend success; 16 tests passed | https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51389706880 |
+| Expanded full API and privacy tests | Backend + frontend success; **25 tests passed**; reported **88%** before excluding test files | https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51391545081 |
+| Real application-only statement coverage | Changed coverage config to exclude tests and migrations; threshold >=70% must pass in a newer run | Pending run after this commit |
+| Accessibility review / Arabic UI | Core dual-language/RTL components implemented, but not independently WCAG audited | Pending |
+| 200-concurrent-user latency (p95 <2 s) | Not executed | Pending |
+| Municipal staff SSO | Fictional demo staff accounts; genuine OIDC not integrated | Pending TA decision |
+| Production security OWASP checklist | Negative API tests include permissions and private file access; no full assessment | Pending |
+| Backups and recovery drill | Plan exists; restore not executed | Pending |
+| Hosted pilot + 99.5% measured uptime | Not deployed to public hosting; 2-month pilot not conducted | Pending |
+| Sponsor sign-off and closure | Not received | Pending |
 
-**Important:** CI-01 and CI-02 are results for a specific commit. Later commits must pass their own checks; do not apply these successful results to unverified revisions.
+Status text must be amended when a new CI completes; the figures above refer only to the linked historical runs.
+
+## How to reproduce
+
+Local build: `docker compose up --build -d`; `docker compose exec backend python manage.py seed_demo`; `docker compose exec backend pytest -q`; visit `http://localhost:3000`. Production deployment must first address the documented security gaps.
+
+An overall passing CI is not evidence that every NFR target is satisfied.
