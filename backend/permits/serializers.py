@@ -49,7 +49,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
 
     def get_permit(self, obj):
         permit = Permit.objects.filter(application=obj).first()
-        return {"number": permit.number, "expires_at": permit.expires_at,
+        return {"id": permit.id, "number": permit.number, "expires_at": permit.expires_at,
                 "extended": permit.extended, "conditions": permit.conditions} if permit else None
 
 

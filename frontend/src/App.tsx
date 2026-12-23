@@ -3,7 +3,7 @@ import { Building2, ClipboardCheck, FilePlus2, Landmark, LockKeyhole, LogOut, Re
 
 type Account = { username: string; role: string; department: string; email?: string; token?: string };
 type Review = { id: number; department: string; decision: string; notes: string };
-type Case = { id: number; applicant_name: string; address: string; zone: string; floors: number; area: string; fee: string; status: string; active_review_days: number; reviews: Review[]; permit: null | { number: string; expires_at: string; conditions: string; extended: boolean } };
+type Case = { id: number; applicant_name: string; address: string; zone: string; floors: number; area: string; fee: string; status: string; active_review_days: number; reviews: Review[]; permit: null | { id: number; number: string; expires_at: string; conditions: string; extended: boolean } };
 type PublicPermit = { number: string; address: string; zone: string; issued_at: string; expires_at: string };
 type Metrics = { by_status: { status: string; count: number }[]; average_review_days: number; decided_within_30_percent: number };
 
