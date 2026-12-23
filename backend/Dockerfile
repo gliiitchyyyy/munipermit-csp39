@@ -6,4 +6,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 RUN python manage.py collectstatic --noinput
 EXPOSE 10000
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn munipermit.wsgi:application --bind 0.0.0.0:${PORT:-10000} --workers 2 --timeout 90"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && if [ \"$MUNIPERMIT_DEMO_MODE\" = \"1\" ]; then python manage.py seed_demo; fi && exec gunicorn munipermit.wsgi:application --bind 0.0.0.0:${PORT:-10000} --workers 2 --timeout 90"]
