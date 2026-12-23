@@ -7,7 +7,7 @@ import pytest
 
 def django_config(extra_env):
     env = os.environ.copy()
-    for name in ("DATABASE_URL", "DJANGO_ALLOWED_HOSTS", "DJANGO_CORS_ORIGINS", "DJANGO_DEBUG", "DJANGO_SECRET_KEY", "DJANGO_EMAIL_BACKEND"):
+    for name in ("DATABASE_URL", "DJANGO_ALLOWED_HOSTS", "DJANGO_CORS_ORIGINS", "DJANGO_DEBUG", "DJANGO_SECRET_KEY", "DJANGO_EMAIL_BACKEND", "POSTGRES_HOST", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "ALLOW_EPHEMERAL_DEMO_FILES"):
         env.pop(name, None)
     env.update(extra_env)
     return subprocess.run(
@@ -28,6 +28,7 @@ def test_production_neon_url_and_allowed_vercel_origin():
         "DATABASE_URL": "postgresql://demo:dummy@db.example.invalid:5432/mpermit?sslmode=require",
         "DJANGO_ALLOWED_HOSTS": "munipermit-api.onrender.com",
         "DJANGO_CORS_ORIGINS": "https://munipermit-csp39.vercel.app",
+        "ALLOW_EPHEMERAL_DEMO_FILES": "1",
     })
     assert result.returncode == 0, result.stderr
     assert "django.db.backends.postgresql" in result.stdout
