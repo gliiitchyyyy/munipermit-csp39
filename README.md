@@ -29,7 +29,7 @@ docker compose exec backend python manage.py check
 docker compose exec backend python manage.py maintenance
 ```
 
-See GitHub Actions for automated PostgreSQL tests, TypeScript build and Docker full-stack HTTP smoke; release QA workflows additionally exercise a synthetic 200-user load and backup/restore rehearsal.
+See GitHub Actions for automated PostgreSQL tests, TypeScript build and Docker full-stack HTTP smoke; release QA successfully executed a 500-case synthetic metrics check, PostgreSQL and protected-file restore drill, and a read-only 200-virtual-user test (p95 250 ms / 0 failures) on GitHub Actions; real mixed workload and production testing remain pending.
 
 ## Workflow
 

@@ -16,8 +16,8 @@
 - [ ] Full OWASP review with zero unresolved high/critical findings.
 - [ ] Full bilingual WCAG 2.1 AA + four-browser verification.
 - [ ] Recorded five-user submission usability test (<10 min).
-- [ ] 200 user load-test evidence p95 <2 seconds for approved test environment.
-- [ ] Daily backup procedure and one successful file/database restore drill.
+- [x] Synthetic 200-user **read-only** load p95 250 ms on CI after N+1 fix; mixed workload testing remains pending.
+- [x] One successful **test-environment** database and protected-file restore drill (CI run 51393497570).\n- [ ] Daily production backup/retention/monitoring service and its periodic recovery audit.
 - [ ] Production HTTPS and 99.5% operating-window uptime observation.
 - [ ] Two-month single-district pilot, stakeholder training and municipal IT handover.
 
