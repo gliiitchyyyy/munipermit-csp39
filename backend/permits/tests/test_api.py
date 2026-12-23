@@ -56,3 +56,27 @@ def test_public_register_is_anonymous():
     response = APIClient().get("/api/public/permits")
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_public_register_has_constant_query_count(django_assert_num_queries):
+    from django.utils import timezone
+    from permits.models import DepartmentReview, Permit, Receipt, ReviewInterval
+    from permits.services import issue_permit
+    owner = actor("query_owner", "applicant")
+    director = actor("query_director", "director")
+    for n in range(7):
+        app = Application.objects.create(
+            applicant=owner, address=f"Synthetic {n}", zone="A", floors=2,
+            area=Decimal("80"), fee=Decimal("50"),
+            site_plan="private/site/test.pdf", structural_drawing="private/structural/test.pdf",
+            ownership_deed="private/deed/test.pdf", status=Application.State.IN_REVIEW,
+        )
+        for department in ("zoning", "structural", "fire"):
+            DepartmentReview.objects.create(application=app, department=department, decision="approved")
+        Receipt.objects.create(application=app, reference=f"S-{n}", verified=True)
+        ReviewInterval.objects.create(application=app, started_at=timezone.now())
+        issue_permit(app, director)
+    with django_assert_num_queries(1):
+        response = APIClient().get("/api/public/permits")
+    assert response.status_code == 200
+    assert len(response.data) == 7

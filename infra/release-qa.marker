@@ -1,1 +1,1 @@
-Run one extended release QA on 2026-12-23.
+Rerun optimized public-register 200-concurrent-user load after PostgreSQL select_related fix on 2026-12-23.

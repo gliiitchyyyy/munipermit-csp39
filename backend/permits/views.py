@@ -233,7 +233,7 @@ def construction_start(request, pk):
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def public_register(request):
-    permits = Permit.objects.filter(application__status__in=[
+    permits = Permit.objects.select_related("application").filter(application__status__in=[
         Application.State.APPROVED, Application.State.STARTED,
     ]).order_by("-issued_at")[:100]
     return Response(RegisterSerializer(permits, many=True).data)
