@@ -1,0 +1,29 @@
+{
+  "id": "/",
+  "name": "MuniPermit — Municipal Building Permits",
+  "short_name": "MuniPermit",
+  "description": "Municipal building permit application and review portal",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#f6f5f4",
+  "theme_color": "#17171a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

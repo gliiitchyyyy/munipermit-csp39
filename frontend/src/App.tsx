@@ -1,0 +1,365 @@
+import { useEffect, useState } from 'react';
+import { Building2, ClipboardCheck, FilePlus2, Landmark, LockKeyhole, LogOut, RefreshCw, Search, ShieldCheck, Bell, Download } from 'lucide-react';
+
+type Account = { username: string; role: string; department: string; email?: string; token?: string };
+type Review = { id: number; department: string; decision: string; notes: string };
+type Case = { id: number; applicant_name: string; address: string; zone: string; floors: number; area: string; fee: string; status: string; active_review_days: number; reviews: Review[]; permit: null | { id: number; number: string; expires_at: string; conditions: string; extended: boolean } };
+type PublicPermit = { number: string; address: string; zone: string; issued_at: string; expires_at: string };
+type Notice = { id: number; category: string; message: string; created_at: string };
+type Metrics = { by_status: { status: string; count: number }[]; average_review_days: number; decided_within_30_percent: number };
+
+const readToken = () => sessionStorage.getItem('munipermit-token') || '';
+// Vercel: VITE_API_BASE_URL=https://your-render-service.onrender.com
+// Docker local: unset it, and Vite continues to proxy /api to the backend.
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '') + '/api';
+async function api(path: string, method = 'GET', data?: object | FormData): Promise<any> {
+  const form = data instanceof FormData;
+  const response = await fetch(apiBase + path, {
+    method,
+    headers: {
+      ...(readToken() ? { Authorization: 'Token ' + readToken() } : {}),
+      ...(!form && data ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: data ? (form ? data : JSON.stringify(data)) : undefined,
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = body.detail || body.non_field_errors || body.error || body;
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+  }
+  return body;
+}
+
+const labels: Record<string, string> = {
+  submitted: 'Submitted', in_review: 'In review', info_requested: 'Information requested',
+  rejected: 'Rejected', lapsed: 'Lapsed', approved: 'Approved',
+  expired: 'Expired', construction_started: 'Construction started',
+};
+const roles: Record<string, string> = { applicant: 'Applicant', clerk: 'Permit Clerk', reviewer: 'Department Reviewer', director: 'Director', admin: 'Administrator' };
+
+const arabic: Record<string, string> = {
+  "Applications": "الطلبات",
+  "New application": "طلب جديد",
+  "Director dashboard": "لوحة المدير",
+  "Public register": "سجل التصاريح العام",
+  "Sign out": "تسجيل الخروج",
+  "Secure access": "دخول آمن",
+  "MUNICIPALITY": "البلدية",
+  "WORKSPACE": "مساحة العمل",
+  "CASE MANAGEMENT": "إدارة الطلبات",
+  "RESIDENTIAL BUILDING PERMITS": "تصاريح البناء السكنية",
+  "EXECUTIVE OVERVIEW": "نظرة عامة",
+  "TRANSPARENCY & TRUST": "الشفافية والثقة",
+  "MUNICIPAL BUILDING PERMITS": "تصاريح البناء البلدية",
+  "Welcome back": "مرحبًا بعودتك",
+  "Create applicant account": "إنشاء حساب متقدم",
+  "Username": "اسم المستخدم",
+  "Email": "البريد الإلكتروني",
+  "Password": "كلمة المرور",
+  "Sign in to portal": "دخول إلى النظام",
+  "Create account": "إنشاء حساب",
+  "New applicant? Create account": "ليس لديك حساب؟ أنشئ حسابًا",
+  "Already registered? Sign in": "لديك حساب؟ سجّل الدخول",
+  "Municipal staff accounts are provisioned by the administrator.": "حسابات الموظفين ينشئها مسؤول النظام.",
+  "Refresh": "تحديث",
+  "Total cases": "إجمالي الطلبات",
+  "In review": "قيد المراجعة",
+  "Approved": "موافق عليه",
+  "Application list": "قائمة الطلبات",
+  "CASE": "الطلب",
+  "ADDRESS": "العنوان",
+  "ZONE": "المنطقة",
+  "STATUS": "الحالة",
+  "REVIEW DAYS": "أيام المراجعة",
+  "Case details": "تفاصيل الطلب",
+  "Applicant": "المتقدم",
+  "Zone / Floors": "المنطقة / الطوابق",
+  "Floor area": "المساحة",
+  "Required fee": "الرسوم المطلوبة",
+  "Active review days": "أيام المراجعة الفعلية",
+  "Department reviews": "مراجعات الأقسام",
+  "Approve": "موافقة",
+  "Condition": "موافقة مشروطة",
+  "Reject": "رفض",
+  "Request info": "طلب معلومات",
+  "Notes / reason": "ملاحظات / السبب",
+  "Payment receipt reference": "مرجع إيصال الدفع",
+  "Record receipt": "تسجيل الإيصال",
+  "Verify receipt": "التحقق من الإيصال",
+  "Complete / Open reviews": "اكتمال الطلب / فتح المراجعات",
+  "Issue permit (requires 3 approvals)": "إصدار التصريح (يتطلب 3 موافقات)",
+  "Extend by 6 months": "تمديد 6 أشهر",
+  "Report construction start": "الإبلاغ عن بدء البناء",
+  "Reply to information request": "الرد على طلب المعلومات",
+  "Property information": "معلومات العقار",
+  "Property address": "عنوان العقار",
+  "Municipal zone": "المنطقة التنظيمية",
+  "Number of floors": "عدد الطوابق",
+  "Floor area (m²)": "المساحة (م²)",
+  "Required documents": "الوثائق المطلوبة",
+  "Site plan": "مخطط الموقع",
+  "Structural drawings": "الرسومات الإنشائية",
+  "Ownership deed": "سند الملكية",
+  "Calculated fee": "الرسوم المحسوبة",
+  "Submit application": "تقديم الطلب",
+  "Average active review days": "متوسط أيام المراجعة الفعلية",
+  "Decided within 30 days": "حُسمت خلال 30 يومًا",
+  "Total applications": "جميع الطلبات",
+  "Applications by state": "الطلبات حسب الحالة",
+  "Public permit register": "السجل العام للتصاريح",
+  "Issued permits": "التصاريح الصادرة",
+  "PERMIT NUMBER": "رقم التصريح",
+  "LOCATION": "الموقع",
+  "ISSUED": "تاريخ الإصدار",
+  "EXPIRES": "تاريخ الانتهاء",
+  "Public records only": "معلومات عامة فقط",
+  "Sign in": "دخول",
+  "Submitted": "مقدم",
+  "Information requested": "معلومات مطلوبة",
+  "Rejected": "مرفوض",
+  "Lapsed": "ملغي لعدم الرد",
+  "Expired": "منتهي الصلاحية",
+  "Construction started": "بدأ البناء",
+  "Permit Clerk": "موظف التصاريح",
+  "Department Reviewer": "مراجع القسم",
+  "Director": "المدير",
+  "Administrator": "مسؤول النظام",
+  "SITE": "الموقع",
+  "Arabic": "العربية",
+  "English": "English",
+  "MuniPermit": "MuniPermit",
+  "Notifications": "الإشعارات",
+  "ACCOUNT NOTICES": "تنبيهات الحساب",
+  "Application updates and service reminders": "تحديثات الطلبات وتذكيرات الخدمة",
+  "No notifications available.": "لا توجد إشعارات",
+  "Protected documents": "مستندات محمية",
+  "Return incomplete": "إرجاع الطلب الناقص",
+  "Municipal services portal": "بوابة الخدمات البلدية",
+  "Manage building permits with transparent, coordinated departmental reviews.": "إدارة تصاريح البناء بمراجعات واضحة ومنسقة بين الأقسام.",
+  "Review submitted cases, approvals and permit progress.": "متابعة الطلبات والموافقات وحالة المعاملات.",
+  "Select an application to view details and available actions.": "اختر طلبًا لعرض التفاصيل والإجراءات.",
+  "Complete the form and attach the three required documents.": "أكمل البيانات وأرفق المستندات الثلاثة المطلوبة.",
+  "Zone A permits 4 floors, B permits 3 and C permits 2.": "المنطقة A تسمح بـ4 طوابق، وB بـ3، وC بطابقين.",
+  "Each document must be a PDF or image (maximum 10 MB).": "يجب أن يكون كل مستند PDF أو صورة بحد أقصى 10 ميغابايت.",
+  "Real-time application status and review performance.": "حالة الطلبات وأداء المراجعات.",
+  "Verify issued building permits. Personal information is never displayed.": "تحقق من التصاريح دون عرض بيانات شخصية.",
+  "No issued permits found.": "لا توجد تصاريح صادرة."
+};
+
+export default function App() {
+  const [language, setLanguage] = useState<'en' | 'ar'>('en');
+  const [online, setOnline] = useState(navigator.onLine);
+  const [installHelp, setInstallHelp] = useState(false);
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); };
+  }, []);
+  const tr = (english: string) => language === 'ar' ? (arabic[english] || english) : english;
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    document.title = language === 'ar' ? 'MuniPermit | تصاريح البناء' : 'MuniPermit | Building Permits';
+  }, [language]);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [tab, setTab] = useState('applications');
+  const [cases, setCases] = useState<Case[]>([]);
+  const [publicPermits, setPublicPermits] = useState<PublicPermit[]>([]);
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [selected, setSelected] = useState<Case | null>(null);
+  const [formMode, setFormMode] = useState<'login' | 'register'>('login');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [authValues, setAuthValues] = useState({ username: '', email: '', password: '' });
+  const [application, setApplication] = useState({ address: '', zone: 'A', floors: '1', area: '100' });
+  const [files, setFiles] = useState<Record<string, File | null>>({ site_plan: null, structural_drawing: null, ownership_deed: null });
+  const [reference, setReference] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const action = async (fn: () => Promise<unknown>, refresh = true) => {
+    setBusy(true); setMessage('');
+    try { await fn(); setMessage('Action completed successfully.'); if (refresh) await loadData(); }
+    catch (e) { setMessage((e as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  async function loadData() {
+    try {
+      const result = await api('/public/permits');
+      setPublicPermits(result);
+      if (readToken()) {
+        const [me, list, notesList] = await Promise.all([api('/auth/me'), api('/applications'), api('/notifications')]);
+        setAccount(me); setCases(list.results || list); setNotices(notesList);
+        if (me.role === 'director' || me.role === 'admin') setMetrics(await api('/director/metrics'));
+      }
+    } catch (e) { setMessage((e as Error).message); }
+  }
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const verifyToken = params.get('token');
+    if (window.location.pathname === '/verify' && verifyToken) {
+      api('/auth/verify', 'POST', { token: verifyToken })
+        .then(() => setMessage('Email verified. You can now sign in.'))
+        .catch((e: Error) => setMessage(e.message))
+        .finally(() => { window.history.replaceState({}, '', '/'); loadData(); });
+    } else {
+      loadData();
+    }
+  }, []);
+
+  const login = async () => {
+    const data = await api('/auth/login', 'POST', { username: authValues.username, password: authValues.password });
+    sessionStorage.setItem('munipermit-token', data.token);
+    setAccount(data); await loadData();
+  };
+  const logout = async () => {
+    try { await api('/auth/logout', 'POST', {}); }
+    catch (e) { console.warn('Server token revocation failed:', e); }
+    finally { sessionStorage.removeItem('munipermit-token'); setAccount(null); setCases([]); setSelected(null); setTab('applications'); }
+  };
+  const submit = async () => {
+    const data = new FormData();
+    Object.entries(application).forEach(([key, value]) => data.append(key, value));
+    Object.entries(files).forEach(([key, value]) => { if (value) data.append(key, value); });
+    const result = await api('/applications', 'POST', data);
+    setSelected(result); setTab('applications');
+  };
+  
+  const downloadDocument = async (id: number, field: string) => {
+    setBusy(true);
+    try {
+      const response = await fetch(apiBase + '/applications/' + id + '/documents/' + field, {
+        headers: { Authorization: 'Token ' + readToken() },
+      });
+      if (!response.ok) throw new Error('File access denied or file unavailable.');
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = field + (blob.type.includes('pdf') ? '.pdf' : '.bin');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) { setMessage((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  const selectedCase = cases.find(c => c.id === selected?.id) || selected;
+  const status = (s: string) => <span className={'status status-' + s}>{tr(labels[s] || s.replaceAll('_', ' '))}</span>;
+  const choice = async (reviewId: number, decision: string) => action(async () => {
+    await api('/reviews/' + reviewId + '/decision', 'POST', { decision, notes });
+    setSelected(null);
+  });
+  const info = async (reviewId: number) => action(async () => {
+    if (!notes.trim()) throw new Error('Enter your information request in the notes field.');
+    await api('/reviews/' + reviewId + '/information-requests', 'POST', { question: notes }); setSelected(null);
+  });
+
+  return <div className="shell">
+    <aside className="sidebar" aria-label="Primary navigation">
+      <div className="brand"><div className="brand-icon"><Building2 size={25} strokeWidth={2.3}/></div><div><strong>MuniPermit</strong><small>{tr("Municipal services portal")}</small></div></div>
+      <div className="side-title">{tr("WORKSPACE")}</div>
+      <button aria-current={tab === 'applications' ? 'page' : undefined} className={tab === 'applications' ? 'nav active' : 'nav'} onClick={() => setTab('applications')}><ClipboardCheck size={19}/> {tr('Applications')}</button>
+      {account?.role === 'applicant' && <button aria-current={tab === 'new' ? 'page' : undefined} className={tab === 'new' ? 'nav active' : 'nav'} onClick={() => setTab('new')}><FilePlus2 size={19}/> {tr('New application')}</button>}
+      {(account?.role === 'director' || account?.role === 'admin') && <button aria-current={tab === 'dashboard' ? 'page' : undefined} className={tab === 'dashboard' ? 'nav active' : 'nav'} onClick={() => setTab('dashboard')}><Landmark size={19}/> {tr('Director dashboard')}</button>}
+      {account && <button aria-current={tab === 'notifications' ? 'page' : undefined} className={tab === 'notifications' ? 'nav active' : 'nav'} onClick={() => setTab('notifications')}><Bell size={19}/> {tr('Notifications')} ({notices.length})</button>}
+      <button aria-current={tab === 'public' ? 'page' : undefined} className={tab === 'public' ? 'nav active' : 'nav'} onClick={() => setTab('public')}><Search size={19}/> {tr('Public register')}</button>
+      <div className="sidebar-bottom"><span className="small-tag">SE440 / CSP39</span><div className="side-help">Academic demonstration.<br/>Fictional municipal data only.</div></div>
+    </aside>
+    <main className="main">
+      <header className="topbar">
+        <div className="breadcrumb"><span className="breadcrumb-prefix">MUNIPERMIT <span>/</span></span> {tab === 'new' ? 'New application' : tab === 'dashboard' ? 'Dashboard' : tab === 'public' ? 'Public register' : tab === 'notifications' ? 'Notifications' : 'Applications'}</div>
+        <div className="top-right">
+          <button className="quiet" aria-label="Change language" onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}>{language === 'en' ? 'العربية' : 'English'}</button>
+          {account ? <><span className="identity"><span className="avatar" aria-hidden="true">{account.username.slice(0, 1).toUpperCase()}</span><span className="identity-text"><strong>{account.username}</strong><small>{tr(roles[account.role] || account.role)}</small></span></span><button className="quiet" onClick={logout}><LogOut size={17}/> Sign out</button></> : <span className="identity"><LockKeyhole size={15}/> Secure access</span>}
+        </div>
+      </header>
+      <div className="content">
+        {!online && <div className="offline-banner" role="status">You are offline. Existing pages remain available, but live permit actions need a connection.</div>}
+        <div className="mobile-intro"><span className="mobile-kicker">MUNI PERMIT · DIGITAL SERVICES</span><strong>{account ? tr(roles[account.role] || account.role) : tr("Municipal services portal")}</strong></div>
+        {message && <div className="notice" role="alert">{message}<button onClick={() => setMessage('')}>×</button></div>}
+        {!account && tab !== 'public' && <div className="auth-wrapper"><div className="auth-panel">
+          <span className="eyebrow">{tr("MUNICIPAL BUILDING PERMITS")}</span>
+          <h1>{formMode === 'login' ? 'Welcome back' : 'Create applicant account'}</h1>
+          <p>{tr("Manage building permits with transparent, coordinated departmental reviews.")}</p>
+          <form onSubmit={e => { e.preventDefault(); action(async () => {
+            if (formMode === 'login') await login();
+            else { await api('/auth/register', 'POST', authValues); setMessage('Registration accepted. Check your verification email.'); setFormMode('login'); }
+          }, false); }}>
+            <label>{tr("Username")}<input required autoComplete="username" value={authValues.username} onChange={e => setAuthValues({ ...authValues, username: e.target.value })}/></label>
+            {formMode === 'register' && <label>{tr("Email")}<input required type="email" value={authValues.email} onChange={e => setAuthValues({ ...authValues, email: e.target.value })}/></label>}
+            <label>{tr("Password")}<input required type="password" minLength={formMode === 'register' ? 10 : 1} autoComplete={formMode === 'login' ? 'current-password' : 'new-password'} value={authValues.password} onChange={e => setAuthValues({ ...authValues, password: e.target.value })}/></label>
+            <button disabled={busy || !online} className="primary full" type="submit">{formMode === 'login' ? 'Sign in to portal' : 'Create account'}</button>
+          </form>
+          <button className="text-button" onClick={() => setFormMode(formMode === 'login' ? 'register' : 'login')}>{formMode === 'login' ? 'New applicant? Create account' : 'Already registered? Sign in'}</button>
+          <p className="footnote">{tr("Municipal staff accounts are provisioned by the administrator.")}</p>
+        </div></div>}
+        {account && tab === 'applications' && <>
+          <div className="page-heading"><div><span className="eyebrow">{tr("CASE MANAGEMENT")}</span><h1>{tr("Applications")}</h1><p>{tr("Review submitted cases, approvals and permit progress.")}</p></div><button className="outline" onClick={loadData}><RefreshCw size={17}/> Refresh</button></div>
+          <div className="summary"><div className="summary-card"><span>{tr("Total cases")}</span><strong>{cases.length}</strong><small>All applications</small></div><div className="summary-card"><span>{tr("In review")}</span><strong>{cases.filter(c => c.status === 'in_review').length}</strong><small>Under assessment</small></div><div className="summary-card"><span>{tr("Approved")}</span><strong>{cases.filter(c => c.status === 'approved').length}</strong><small>Permits approved</small></div></div>
+          <div className="workspace-grid"><div className="panel">
+            <div className="panel-header"><h2>{tr("Application list")}</h2><span>{cases.length} visible</span></div>
+            {cases.length === 0 ? <div className="empty">No applications available. {account.role === 'applicant' ? 'Submit your first application to begin.' : 'Cases appear here after submission.'}</div> :
+              <div className="table-wrap"><table><thead><tr><th>{tr("CASE")}</th><th>{tr("ADDRESS")}</th><th>{tr("ZONE")}</th><th>{tr("STATUS")}</th><th>{tr("REVIEW DAYS")}</th></tr></thead><tbody>{cases.map(c =>
+                <tr key={c.id} tabIndex={0} role="button" aria-label={'View application ' + c.id} className={selectedCase?.id === c.id ? 'selected' : ''} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(c); } }} onClick={() => setSelected(c)}><td><b>#{String(c.id).padStart(4, '0')}</b></td><td>{c.address}</td><td>{c.zone}</td><td>{status(c.status)}</td><td>{c.active_review_days}</td></tr>)}</tbody></table></div>}
+          </div><div className="panel detail-panel"><div className="panel-header"><h2>{tr("Case details")}</h2></div>
+            {!selectedCase ? <div className="empty">{tr("Select an application to view details and available actions.")}</div> : <>
+              <div className="detail-top"><span className="eyebrow">APPLICATION #{selectedCase.id}</span>{status(selectedCase.status)}</div>
+              <h3>{selectedCase.address}</h3>
+              <div className="key-values"><div><span>{tr("Applicant")}</span><b>{selectedCase.applicant_name}</b></div><div><span>{tr("Zone / Floors")}</span><b>{selectedCase.zone} · {selectedCase.floors}</b></div><div><span>{tr("Floor area")}</span><b>{selectedCase.area} m²</b></div><div><span>{tr("Required fee")}</span><b>{selectedCase.fee} JOD</b></div><div><span>{tr("Active review days")}</span><b>{selectedCase.active_review_days}</b></div></div>
+              
+              <h4>{tr('Protected documents')}</h4>
+              <div className="actions">
+                {(['site_plan','structural_drawing','ownership_deed'] as const).map(field =>
+                  <button disabled={busy} key={field} onClick={() => downloadDocument(selectedCase.id, field)}>
+                    <Download size={14}/> {field.replaceAll('_', ' ')}
+                  </button>
+                )}
+              </div>
+              {selectedCase.permit && <div className="permit-box"><b>Permit {selectedCase.permit.number}</b><small>Valid until {selectedCase.permit.expires_at.slice(0, 10)}</small></div>}
+              <h4>{tr("Department reviews")}</h4>
+              {selectedCase.reviews.map(r => <div className="review" key={r.id}><div><b>{r.department.toUpperCase()}</b><small>{r.decision}{r.notes ? ': ' + r.notes : ''}</small></div>
+                {account.role === 'reviewer' && account.department === r.department && r.decision === 'pending' && selectedCase.status === 'in_review' &&
+                  <div className="actions"><button disabled={busy} onClick={() => choice(r.id, 'approved')}>{tr("Approve")}</button><button disabled={busy} onClick={() => choice(r.id, 'conditional')}>{tr("Condition")}</button><button disabled={busy} onClick={() => choice(r.id, 'rejected')}>{tr("Reject")}</button><button disabled={busy} onClick={() => info(r.id)}>{tr("Request info")}</button></div>}</div>)}
+              {(account.role === 'reviewer' || account.role === 'clerk') && <label>{tr("Notes / reason")}<textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Reason, conditions or requested information"/></label>}
+              {account.role === 'applicant' && selectedCase.status === 'submitted' && <div className="action-box"><label>{tr("Payment receipt reference")}<input value={reference} onChange={e => setReference(e.target.value)}/></label><button className="primary" disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts', 'POST', { reference }))}>{tr("Record receipt")}</button></div>}
+              {(account.role === 'clerk' || account.role === 'admin') && selectedCase.status === 'submitted' && <div className="actions"><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts/verify', 'POST', {}))}>{tr("Verify receipt")}</button><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: false, notes }))}>{tr('Return incomplete')}</button><button className="primary" disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: true }))}>{tr("Complete / Open reviews")}</button></div>}
+              {account.role === 'director' && selectedCase.status === 'in_review' && <button disabled={busy} className="primary full" onClick={() => action(() => api('/applications/' + selectedCase.id + '/issue', 'POST', {}))}>{tr("Issue permit (requires 3 approvals)")}</button>}
+              {account.role === 'applicant' && selectedCase.status === 'approved' && <p className="footnote">Extension and construction start are available through the permit API.</p>}
+              {account.role === 'applicant' && selectedCase.status === 'info_requested' && <button className="primary" disabled={busy} onClick={() => action(async () => { const requests = await api('/applications/' + selectedCase.id + '/information-requests'); const item = requests.find((r: { replied_at: string | null }) => !r.replied_at); if (!item) throw new Error('No open information request.'); const response = prompt(item.question); if (response) await api('/information-requests/' + item.id + '/reply', 'POST', { response }); })}>{tr("Reply to information request")}</button>}
+            </>}
+          </div></div>
+        </>}
+        {account && tab === 'new' && <><div className="page-heading"><div><span className="eyebrow">{tr("RESIDENTIAL BUILDING PERMITS")}</span><h1>{tr("New application")}</h1><p>{tr("Complete the form and attach the three required documents.")}</p></div></div>
+          <form className="panel form-panel" onSubmit={e => { e.preventDefault(); action(submit); }}>
+            <div className="section-heading"><h2>{tr("Property information")}</h2><p>{tr("Zone A permits 4 floors, B permits 3 and C permits 2.")}</p></div>
+            <div className="form-grid"><label className="span-two">{tr("Property address")}<input required value={application.address} onChange={e => setApplication({ ...application, address: e.target.value })} placeholder="Street, plot and district"/></label>
+              <label>{tr("Municipal zone")}<select value={application.zone} onChange={e => setApplication({ ...application, zone: e.target.value })}>{['A','B','C'].map(z => <option key={z}>{z}</option>)}</select></label>
+              <label>{tr("Number of floors")}<input type="number" required min="1" max={application.zone === 'A' ? 4 : application.zone === 'B' ? 3 : 2} value={application.floors} onChange={e => setApplication({ ...application, floors: e.target.value })}/></label>
+              <label>{tr("Floor area (m²)")}<input type="number" min="1" step=".01" required value={application.area} onChange={e => setApplication({ ...application, area: e.target.value })}/></label></div>
+            <div className="section-heading"><h2>{tr("Required documents")}</h2><p>{tr("Each document must be a PDF or image (maximum 10 MB).")}</p></div>
+            <div className="form-grid">{([['site_plan','Site plan'],['structural_drawing','Structural drawings'],['ownership_deed','Ownership deed']] as const).map(([key,title]) => <label key={key}>{title}<input required type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e => setFiles({ ...files, [key]: e.target.files?.[0] || null })}/></label>)}</div>
+            <div className="submit-row"><div><small>{tr("Calculated fee")}</small><strong>{Math.max(50, Number(application.area || 0) * 0.5).toFixed(2)} JOD</strong></div><button className="primary" disabled={busy || !online}>{tr("Submit application")}</button></div>
+          </form></>}
+        
+        {account && tab === 'notifications' && <>
+          <div className="page-heading"><div><span className="eyebrow">{tr('ACCOUNT NOTICES')}</span><h1>{tr('Notifications')}</h1><p>{tr('Application updates and service reminders')}</p></div><button className="outline" onClick={loadData}><RefreshCw size={17}/> {tr('Refresh')}</button></div>
+          <div className="panel">{notices.length ? notices.map(n =>
+            <div className="review" key={n.id}><div><b>{n.category.replaceAll('_',' ').toUpperCase()}</b><small>{n.message}</small></div><small>{new Date(n.created_at).toLocaleString(language === 'ar' ? 'ar-JO' : 'en-GB')}</small></div>
+          ) : <div className="empty">{tr('No notifications available.')}</div>}</div>
+        </>}
+        {account && tab === 'dashboard' && <><div className="page-heading"><div><span className="eyebrow">{tr("EXECUTIVE OVERVIEW")}</span><h1>{tr("Director dashboard")}</h1><p>{tr("Real-time application status and review performance.")}</p></div></div>
+          <div className="summary"><div className="summary-card"><span>{tr("Average active review days")}</span><strong>{metrics?.average_review_days ?? '—'}</strong></div><div className="summary-card"><span>{tr("Decided within 30 days")}</span><strong>{metrics?.decided_within_30_percent ?? 0}%</strong></div><div className="summary-card"><span>{tr("Total applications")}</span><strong>{cases.length}</strong></div></div>
+          <div className="panel metrics-panel"><h2>{tr("Applications by state")}</h2>{metrics?.by_status.map(m => <div className="metric-row" key={m.status}><span>{tr(labels[m.status] || m.status)}</span><div className="bar-track"><div style={{ width: Math.max(3, m.count / Math.max(cases.length, 1) * 100) + '%' }}/></div><b>{m.count}</b></div>)}</div></>}
+        {tab === 'public' && <><div className="page-heading"><div><span className="eyebrow">{tr("TRANSPARENCY & TRUST")}</span><h1>{tr("Public permit register")}</h1><p>{tr("Verify issued building permits. Personal information is never displayed.")}</p></div><button className="outline" onClick={loadData}><RefreshCw size={17}/> Refresh</button></div>
+          <div className="panel"><div className="panel-header"><h2>{tr("Issued permits")}</h2><span>{tr("Public records only")}</span></div><div className="table-wrap"><table><thead><tr><th>{tr("PERMIT NUMBER")}</th><th>{tr("LOCATION")}</th><th>{tr("ZONE")}</th><th>{tr("ISSUED")}</th><th>{tr("EXPIRES")}</th></tr></thead><tbody>{publicPermits.map(p => <tr key={p.number}><td><b>{p.number}</b></td><td>{p.address}</td><td>{p.zone}</td><td>{p.issued_at.slice(0, 10)}</td><td>{p.expires_at.slice(0, 10)}</td></tr>)}</tbody></table>{publicPermits.length === 0 && <div className="empty">{tr("No issued permits found.")}</div>}</div></div></>}
+      </div>
+    </main>
+    <div className="app-utilities"><button type="button" aria-label="How to install MuniPermit" onClick={() => setInstallHelp(!installHelp)}>{installHelp ? "Close" : "Install app"}</button></div>
+    {installHelp && <div className="install-help" role="dialog" aria-label="Install MuniPermit"><button type="button" className="install-close" onClick={() => setInstallHelp(false)} aria-label="Close installation instructions">×</button><h2>Install MuniPermit</h2><p><strong>iPhone Safari:</strong> Share → Add to Home Screen → Add.</p><p><strong>Android / Desktop:</strong> browser menu → Install app or Add to Home screen.</p><p>Open from your home screen for the standalone experience.</p></div>}
+    {busy && <div className="busy-indicator" role="status" aria-live="polite"><span className="spinner"/> Processing request…</div>}
+  </div>;
+}

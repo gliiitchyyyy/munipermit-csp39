@@ -1,0 +1,57 @@
+name: Phase 2 CI
+on:
+  push:
+    branches: [main, 'phase2/**', 'design/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: munipermit_test
+          POSTGRES_USER: munipermit
+          POSTGRES_PASSWORD: testpass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U munipermit" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_DEBUG: '0'
+      DJANGO_SECRET_KEY: github-actions-nonproduction-test-secret
+      POSTGRES_HOST: localhost
+      POSTGRES_DB: munipermit_test
+      POSTGRES_USER: munipermit
+      POSTGRES_PASSWORD: testpass
+      ALLOW_EPHEMERAL_DEMO_FILES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: pytest -q
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run check
+      - run: npm run test:pwa
+      - run: npm run build
