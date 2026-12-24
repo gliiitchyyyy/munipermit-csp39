@@ -148,6 +148,15 @@ const arabic: Record<string, string> = {
 
 export default function App() {
   const [language, setLanguage] = useState<'en' | 'ar'>('en');
+  const [online, setOnline] = useState(navigator.onLine);
+  const [installHelp, setInstallHelp] = useState(false);
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => { window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline); };
+  }, []);
   const tr = (english: string) => language === 'ar' ? (arabic[english] || english) : english;
   useEffect(() => {
     document.documentElement.lang = language;
@@ -250,25 +259,27 @@ export default function App() {
   });
 
   return <div className="shell">
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-icon"><Building2 size={26}/></div><div><strong>MuniPermit</strong><small>{tr("Municipal services portal")}</small></div></div>
+    <aside className="sidebar" aria-label="Primary navigation">
+      <div className="brand"><div className="brand-icon"><Building2 size={25} strokeWidth={2.3}/></div><div><strong>MuniPermit</strong><small>{tr("Municipal services portal")}</small></div></div>
       <div className="side-title">{tr("WORKSPACE")}</div>
-      <button className={tab === 'applications' ? 'nav active' : 'nav'} onClick={() => setTab('applications')}><ClipboardCheck size={19}/> {tr('Applications')}</button>
-      {account?.role === 'applicant' && <button className={tab === 'new' ? 'nav active' : 'nav'} onClick={() => setTab('new')}><FilePlus2 size={19}/> {tr('New application')}</button>}
-      {(account?.role === 'director' || account?.role === 'admin') && <button className={tab === 'dashboard' ? 'nav active' : 'nav'} onClick={() => setTab('dashboard')}><Landmark size={19}/> {tr('Director dashboard')}</button>}
-      {account && <button className={tab === 'notifications' ? 'nav active' : 'nav'} onClick={() => setTab('notifications')}><Bell size={19}/> {tr('Notifications')} ({notices.length})</button>}
-      <button className={tab === 'public' ? 'nav active' : 'nav'} onClick={() => setTab('public')}><Search size={19}/> {tr('Public register')}</button>
-      <div className="sidebar-bottom"><span className="small-tag">SE440 • CSP39</span><div className="side-help">Academic demonstration system<br/>Fictional municipal data only.</div></div>
+      <button aria-current={tab === 'applications' ? 'page' : undefined} className={tab === 'applications' ? 'nav active' : 'nav'} onClick={() => setTab('applications')}><ClipboardCheck size={19}/> {tr('Applications')}</button>
+      {account?.role === 'applicant' && <button aria-current={tab === 'new' ? 'page' : undefined} className={tab === 'new' ? 'nav active' : 'nav'} onClick={() => setTab('new')}><FilePlus2 size={19}/> {tr('New application')}</button>}
+      {(account?.role === 'director' || account?.role === 'admin') && <button aria-current={tab === 'dashboard' ? 'page' : undefined} className={tab === 'dashboard' ? 'nav active' : 'nav'} onClick={() => setTab('dashboard')}><Landmark size={19}/> {tr('Director dashboard')}</button>}
+      {account && <button aria-current={tab === 'notifications' ? 'page' : undefined} className={tab === 'notifications' ? 'nav active' : 'nav'} onClick={() => setTab('notifications')}><Bell size={19}/> {tr('Notifications')} ({notices.length})</button>}
+      <button aria-current={tab === 'public' ? 'page' : undefined} className={tab === 'public' ? 'nav active' : 'nav'} onClick={() => setTab('public')}><Search size={19}/> {tr('Public register')}</button>
+      <div className="sidebar-bottom"><span className="small-tag">SE440 / CSP39</span><div className="side-help">Academic demonstration.<br/>Fictional municipal data only.</div></div>
     </aside>
     <main className="main">
       <header className="topbar">
-        <div className="breadcrumb">MUNICIPALITY <span>/</span> {tab === 'new' ? 'New application' : tab === 'dashboard' ? 'Dashboard' : tab === 'public' ? 'Public register' : tab === 'notifications' ? 'Notifications' : 'Applications'}</div>
+        <div className="breadcrumb"><span className="breadcrumb-prefix">MUNIPERMIT <span>/</span></span> {tab === 'new' ? 'New application' : tab === 'dashboard' ? 'Dashboard' : tab === 'public' ? 'Public register' : tab === 'notifications' ? 'Notifications' : 'Applications'}</div>
         <div className="top-right">
           <button className="quiet" aria-label="Change language" onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}>{language === 'en' ? 'العربية' : 'English'}</button>
-          {account ? <><span className="identity"><ShieldCheck size={15}/> {account.username} · {tr(roles[account.role] || account.role)}</span><button className="quiet" onClick={logout}><LogOut size={17}/> Sign out</button></> : <span className="identity"><LockKeyhole size={15}/> Secure access</span>}
+          {account ? <><span className="identity"><span className="avatar" aria-hidden="true">{account.username.slice(0, 1).toUpperCase()}</span><span className="identity-text"><strong>{account.username}</strong><small>{tr(roles[account.role] || account.role)}</small></span></span><button className="quiet" onClick={logout}><LogOut size={17}/> Sign out</button></> : <span className="identity"><LockKeyhole size={15}/> Secure access</span>}
         </div>
       </header>
       <div className="content">
+        {!online && <div className="offline-banner" role="status">You are offline. Existing pages remain available, but live permit actions need a connection.</div>}
+        <div className="mobile-intro"><span className="mobile-kicker">MUNI PERMIT · DIGITAL SERVICES</span><strong>{account ? tr(roles[account.role] || account.role) : tr("Municipal services portal")}</strong></div>
         {message && <div className="notice" role="alert">{message}<button onClick={() => setMessage('')}>×</button></div>}
         {!account && tab !== 'public' && <div className="auth-wrapper"><div className="auth-panel">
           <span className="eyebrow">{tr("MUNICIPAL BUILDING PERMITS")}</span>
@@ -281,19 +292,19 @@ export default function App() {
             <label>{tr("Username")}<input required autoComplete="username" value={authValues.username} onChange={e => setAuthValues({ ...authValues, username: e.target.value })}/></label>
             {formMode === 'register' && <label>{tr("Email")}<input required type="email" value={authValues.email} onChange={e => setAuthValues({ ...authValues, email: e.target.value })}/></label>}
             <label>{tr("Password")}<input required type="password" minLength={formMode === 'register' ? 10 : 1} autoComplete={formMode === 'login' ? 'current-password' : 'new-password'} value={authValues.password} onChange={e => setAuthValues({ ...authValues, password: e.target.value })}/></label>
-            <button disabled={busy} className="primary full" type="submit">{formMode === 'login' ? 'Sign in to portal' : 'Create account'}</button>
+            <button disabled={busy || !online} className="primary full" type="submit">{formMode === 'login' ? 'Sign in to portal' : 'Create account'}</button>
           </form>
           <button className="text-button" onClick={() => setFormMode(formMode === 'login' ? 'register' : 'login')}>{formMode === 'login' ? 'New applicant? Create account' : 'Already registered? Sign in'}</button>
           <p className="footnote">{tr("Municipal staff accounts are provisioned by the administrator.")}</p>
         </div></div>}
         {account && tab === 'applications' && <>
           <div className="page-heading"><div><span className="eyebrow">{tr("CASE MANAGEMENT")}</span><h1>{tr("Applications")}</h1><p>{tr("Review submitted cases, approvals and permit progress.")}</p></div><button className="outline" onClick={loadData}><RefreshCw size={17}/> Refresh</button></div>
-          <div className="summary"><div className="summary-card"><span>{tr("Total cases")}</span><strong>{cases.length}</strong></div><div className="summary-card"><span>{tr("In review")}</span><strong>{cases.filter(c => c.status === 'in_review').length}</strong></div><div className="summary-card"><span>{tr("Approved")}</span><strong>{cases.filter(c => c.status === 'approved').length}</strong></div></div>
+          <div className="summary"><div className="summary-card"><span>{tr("Total cases")}</span><strong>{cases.length}</strong><small>All applications</small></div><div className="summary-card"><span>{tr("In review")}</span><strong>{cases.filter(c => c.status === 'in_review').length}</strong><small>Under assessment</small></div><div className="summary-card"><span>{tr("Approved")}</span><strong>{cases.filter(c => c.status === 'approved').length}</strong><small>Permits approved</small></div></div>
           <div className="workspace-grid"><div className="panel">
             <div className="panel-header"><h2>{tr("Application list")}</h2><span>{cases.length} visible</span></div>
             {cases.length === 0 ? <div className="empty">No applications available. {account.role === 'applicant' ? 'Submit your first application to begin.' : 'Cases appear here after submission.'}</div> :
               <div className="table-wrap"><table><thead><tr><th>{tr("CASE")}</th><th>{tr("ADDRESS")}</th><th>{tr("ZONE")}</th><th>{tr("STATUS")}</th><th>{tr("REVIEW DAYS")}</th></tr></thead><tbody>{cases.map(c =>
-                <tr key={c.id} className={selectedCase?.id === c.id ? 'selected' : ''} onClick={() => setSelected(c)}><td><b>#{String(c.id).padStart(4, '0')}</b></td><td>{c.address}</td><td>{c.zone}</td><td>{status(c.status)}</td><td>{c.active_review_days}</td></tr>)}</tbody></table></div>}
+                <tr key={c.id} tabIndex={0} role="button" aria-label={'View application ' + c.id} className={selectedCase?.id === c.id ? 'selected' : ''} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(c); } }} onClick={() => setSelected(c)}><td><b>#{String(c.id).padStart(4, '0')}</b></td><td>{c.address}</td><td>{c.zone}</td><td>{status(c.status)}</td><td>{c.active_review_days}</td></tr>)}</tbody></table></div>}
           </div><div className="panel detail-panel"><div className="panel-header"><h2>{tr("Case details")}</h2></div>
             {!selectedCase ? <div className="empty">{tr("Select an application to view details and available actions.")}</div> : <>
               <div className="detail-top"><span className="eyebrow">APPLICATION #{selectedCase.id}</span>{status(selectedCase.status)}</div>
@@ -331,7 +342,7 @@ export default function App() {
               <label>{tr("Floor area (m²)")}<input type="number" min="1" step=".01" required value={application.area} onChange={e => setApplication({ ...application, area: e.target.value })}/></label></div>
             <div className="section-heading"><h2>{tr("Required documents")}</h2><p>{tr("Each document must be a PDF or image (maximum 10 MB).")}</p></div>
             <div className="form-grid">{([['site_plan','Site plan'],['structural_drawing','Structural drawings'],['ownership_deed','Ownership deed']] as const).map(([key,title]) => <label key={key}>{title}<input required type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e => setFiles({ ...files, [key]: e.target.files?.[0] || null })}/></label>)}</div>
-            <div className="submit-row"><div><small>{tr("Calculated fee")}</small><strong>{Math.max(50, Number(application.area || 0) * 0.5).toFixed(2)} JOD</strong></div><button className="primary" disabled={busy}>{tr("Submit application")}</button></div>
+            <div className="submit-row"><div><small>{tr("Calculated fee")}</small><strong>{Math.max(50, Number(application.area || 0) * 0.5).toFixed(2)} JOD</strong></div><button className="primary" disabled={busy || !online}>{tr("Submit application")}</button></div>
           </form></>}
         
         {account && tab === 'notifications' && <>
@@ -347,5 +358,8 @@ export default function App() {
           <div className="panel"><div className="panel-header"><h2>{tr("Issued permits")}</h2><span>{tr("Public records only")}</span></div><div className="table-wrap"><table><thead><tr><th>{tr("PERMIT NUMBER")}</th><th>{tr("LOCATION")}</th><th>{tr("ZONE")}</th><th>{tr("ISSUED")}</th><th>{tr("EXPIRES")}</th></tr></thead><tbody>{publicPermits.map(p => <tr key={p.number}><td><b>{p.number}</b></td><td>{p.address}</td><td>{p.zone}</td><td>{p.issued_at.slice(0, 10)}</td><td>{p.expires_at.slice(0, 10)}</td></tr>)}</tbody></table>{publicPermits.length === 0 && <div className="empty">{tr("No issued permits found.")}</div>}</div></div></>}
       </div>
     </main>
+    <div className="app-utilities"><button type="button" aria-label="How to install MuniPermit" onClick={() => setInstallHelp(!installHelp)}>{installHelp ? "Close" : "Install app"}</button></div>
+    {installHelp && <div className="install-help" role="dialog" aria-label="Install MuniPermit"><button type="button" className="install-close" onClick={() => setInstallHelp(false)} aria-label="Close installation instructions">×</button><h2>Install MuniPermit</h2><p><strong>iPhone Safari:</strong> Share → Add to Home Screen → Add.</p><p><strong>Android / Desktop:</strong> browser menu → Install app or Add to Home screen.</p><p>Open from your home screen for the standalone experience.</p></div>}
+    {busy && <div className="busy-indicator" role="status" aria-live="polite"><span className="spinner"/> Processing request…</div>}
   </div>;
 }
