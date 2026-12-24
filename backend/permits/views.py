@@ -295,7 +295,9 @@ def private_document(request, pk, field):
     result["Cache-Control"] = "private, no-store, max-age=0"
     result["X-Content-Type-Options"] = "nosniff"
     return result
-\n\n@api_view(["POST"])
+
+
+@api_view(["POST"])
 @parser_classes([MultiPartParser, FormParser])
 def restore_private_document(request, pk, field):
     """Applicant-only re-upload when an older ephemeral document is missing."""
