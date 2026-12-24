@@ -178,6 +178,8 @@ export default function App() {
   const [files, setFiles] = useState<Record<string, File | null>>({ site_plan: null, structural_drawing: null, ownership_deed: null });
   const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
+  const [missingDocument, setMissingDocument] = useState<{ id: number; field: string } | null>(null);
+  const [restoreUpload, setRestoreUpload] = useState<File | null>(null);
 
   const action = async (fn: () => Promise<unknown>, refresh = true) => {
     setBusy(true); setMessage('');
@@ -234,18 +236,44 @@ export default function App() {
       const response = await fetch(apiBase + '/applications/' + id + '/documents/' + field, {
         headers: { Authorization: 'Token ' + readToken() },
       });
-      if (!response.ok) throw new Error('File access denied or file unavailable.');
+      if (!response.ok) {
+        if (response.status === 404) {
+          if (account?.role === 'applicant') {
+            setMissingDocument({ id, field });
+            setRestoreUpload(null);
+          }
+          throw new Error('The original file is missing from storage. The applicant can restore it using the original document.');
+        }
+        if (response.status === 401) throw new Error('Your session expired. Please sign in again.');
+        if (response.status === 403) throw new Error('You do not have permission to access this file.');
+        throw new Error('Document download failed. Please retry.');
+      }
+      setMissingDocument(null);
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = field + (blob.type.includes('pdf') ? '.pdf' : '.bin');
+      const extension = blob.type.includes('pdf') ? '.pdf'
+        : blob.type.includes('png') ? '.png'
+        : blob.type.includes('jpeg') ? '.jpg' : '.bin';
+      link.download = field + extension;
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (e) { setMessage((e as Error).message); }
     finally { setBusy(false); }
+  };
+  const restoreDocument = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!missingDocument || !restoreUpload) return;
+    const data = new FormData();
+    data.append('file', restoreUpload);
+    await action(async () => {
+      await api('/applications/' + missingDocument.id + '/documents/' + missingDocument.field + '/restore', 'POST', data);
+      setMissingDocument(null);
+      setRestoreUpload(null);
+    });
   };
   const selectedCase = cases.find(c => c.id === selected?.id) || selected;
   const status = (s: string) => <span className={'status status-' + s}>{tr(labels[s] || s.replaceAll('_', ' '))}</span>;
@@ -319,6 +347,13 @@ export default function App() {
                   </button>
                 )}
               </div>
+              {account.role === 'applicant' && missingDocument?.id === selectedCase.id && <form className="restore-box" onSubmit={restoreDocument}>
+                <strong>Restore missing {missingDocument.field.replaceAll('_', ' ')}</strong>
+                <p>The previous upload is missing. Choose the original PDF or image to securely save it again. The application record will be kept unchanged.</p>
+                <input type="file" aria-label="Replacement document" required accept=".pdf,.png,.jpg,.jpeg"
+                  onChange={e => setRestoreUpload(e.target.files?.[0] || null)}/>
+                <button className="primary" type="submit" disabled={busy || !online || !restoreUpload}>Restore file</button>
+              </form>}
               {selectedCase.permit && <div className="permit-box"><b>Permit {selectedCase.permit.number}</b><small>Valid until {selectedCase.permit.expires_at.slice(0, 10)}</small></div>}
               <h4>{tr("Department reviews")}</h4>
               {selectedCase.reviews.map(r => <div className="review" key={r.id}><div><b>{r.department.toUpperCase()}</b><small>{r.decision}{r.notes ? ': ' + r.notes : ''}</small></div>

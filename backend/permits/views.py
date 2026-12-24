@@ -288,8 +288,10 @@ def private_document(request, pk, field):
     except (FileNotFoundError, OSError, ValueError):
         raise Http404
     audit(request.user, app, "document_accessed", field=field)
+    from mimetypes import guess_type
     result = FileResponse(file_handle, as_attachment=True,
-                          filename=Path(drawing.name).name, content_type="application/octet-stream")
+                          filename=Path(drawing.name).name,
+                          content_type=guess_type(drawing.name)[0] or "application/octet-stream")
     result["Cache-Control"] = "private, no-store, max-age=0"
     result["X-Content-Type-Options"] = "nosniff"
     return result
