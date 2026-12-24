@@ -288,8 +288,37 @@ def private_document(request, pk, field):
     except (FileNotFoundError, OSError, ValueError):
         raise Http404
     audit(request.user, app, "document_accessed", field=field)
+    from mimetypes import guess_type
     result = FileResponse(file_handle, as_attachment=True,
-                          filename=Path(drawing.name).name, content_type="application/octet-stream")
+                          filename=Path(drawing.name).name,
+                          content_type=guess_type(drawing.name)[0] or "application/octet-stream")
     result["Cache-Control"] = "private, no-store, max-age=0"
     result["X-Content-Type-Options"] = "nosniff"
     return result
+
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser, FormParser])
+def restore_private_document(request, pk, field):
+    """Applicant-only re-upload when an older ephemeral document is missing."""
+    if field not in {"site_plan", "structural_drawing", "ownership_deed"}:
+        raise Http404
+    app = get_case(pk)
+    if app.applicant_id != request.user.pk:
+        raise PermissionDenied("Only the document owner can restore a missing upload.")
+    current = getattr(app, field)
+    if current and current.storage.exists(current.name):
+        raise ValidationError("This document is already available; replacement is not allowed.")
+    uploaded = request.FILES.get("file")
+    if uploaded is None:
+        raise ValidationError({"file": "Select a PDF or image to restore."})
+    if not uploaded.name.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
+        raise ValidationError({"file": "Only PDF and image files are supported."})
+    if uploaded.size > 10 * 1024 * 1024:
+        raise ValidationError({"file": "Maximum file size is 10 MB."})
+    from django.db import transaction
+    with transaction.atomic():
+        current.save(uploaded.name, uploaded, save=False)
+        app.save(update_fields=[field])
+        audit(request.user, app, "document_restored", field=field)
+    return Response({"message": "Document restored.", "field": field})
