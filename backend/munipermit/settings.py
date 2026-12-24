@@ -116,7 +116,7 @@ if MUNIPERMIT_OBJECT_STORAGE:
 # Render's local filesystem is ephemeral. For this limited academic demonstration,
 # persist private document bytes in Neon unless an external object store is configured.
 # This setting does not alter or migrate existing Application rows.
-if not DEBUG and not MUNIPERMIT_OBJECT_STORAGE:
+if not DEBUG and not MUNIPERMIT_OBJECT_STORAGE and os.getenv("ALLOW_EPHEMERAL_DEMO_FILES") != "1":
     STORAGES["default"] = {"BACKEND": "permits.storage.DatabaseDocumentStorage"}
 
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
