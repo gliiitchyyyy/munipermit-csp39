@@ -10,6 +10,7 @@ urlpatterns = [
     path("applications", views.ApplicationListCreate.as_view()),
     path("applications/<int:pk>", views.ApplicationDetail.as_view()),
     path("applications/<int:pk>/documents/<str:field>", views.private_document),
+    path("applications/<int:pk>/documents/<str:field>/restore", views.restore_private_document),
     path("applications/<int:pk>/receipts", views.receipt),
     path("applications/<int:pk>/receipts/verify", views.receipt_verify),
     path("applications/<int:pk>/completeness", views.completeness),

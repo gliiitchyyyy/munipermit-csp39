@@ -136,3 +136,10 @@ class AuditEntry(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+class StoredDocument(models.Model):
+    """Private binary content retained in Neon across Render redeployments."""
+    path = models.CharField(max_length=500, unique=True)
+    content = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)
+

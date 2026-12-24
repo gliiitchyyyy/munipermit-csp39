@@ -113,11 +113,11 @@ if MUNIPERMIT_OBJECT_STORAGE:
         "querystring_auth": True,
         "file_overwrite": False,
     }}
-if not DEBUG and not MUNIPERMIT_OBJECT_STORAGE and os.getenv("ALLOW_EPHEMERAL_DEMO_FILES") != "1":
-    raise RuntimeError(
-        "Configure OBJECT_STORAGE_* for persistent documents, or explicitly set "
-        "ALLOW_EPHEMERAL_DEMO_FILES=1 for a disposable demo (uploads will be lost on restart)."
-    )
+# Render's local filesystem is ephemeral. For this limited academic demonstration,
+# persist private document bytes in Neon unless an external object store is configured.
+# This setting does not alter or migrate existing Application rows.
+if not DEBUG and not MUNIPERMIT_OBJECT_STORAGE:
+    STORAGES["default"] = {"BACKEND": "permits.storage.DatabaseDocumentStorage"}
 
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "2525"))
