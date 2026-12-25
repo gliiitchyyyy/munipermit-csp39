@@ -39,6 +39,16 @@ const labels: Record<string, string> = {
 const roles: Record<string, string> = { applicant: 'Applicant', clerk: 'Permit Clerk', reviewer: 'Department Reviewer', director: 'Director', admin: 'Administrator' };
 
 const arabic: Record<string, string> = {
+  "Search applications": "البحث في الطلبات",
+  "Search by case, name or address": "ابحث برقم الطلب أو الاسم أو العنوان",
+  "Filter by status": "تصفية حسب الحالة",
+  "All statuses": "جميع الحالات",
+  "No matching applications.": "لا توجد طلبات مطابقة.",
+  "Clear filters": "مسح الفلاتر",
+  "visible": "ظاهر",
+  "All applications": "جميع الطلبات",
+  "Under assessment": "قيد التقييم",
+  "Permits approved": "طلبات تمت الموافقة عليها",
   "Applications": "الطلبات",
   "New application": "طلب جديد",
   "Director dashboard": "لوحة المدير",
@@ -174,6 +184,8 @@ export default function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [tab, setTab] = useState('applications');
   const [cases, setCases] = useState<Case[]>([]);
+  const [caseQuery, setCaseQuery] = useState('');
+  const [caseStatus, setCaseStatus] = useState('');
   const [publicPermits, setPublicPermits] = useState<PublicPermit[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
@@ -286,6 +298,9 @@ export default function App() {
     });
   };
   const selectedCase = cases.find(c => c.id === selected?.id) || selected;
+  const visibleCases = cases.filter(c => (!caseStatus || c.status === caseStatus) &&
+    [String(c.id), '#' + String(c.id).padStart(4, '0'), c.applicant_name, c.address]
+      .some(value => value.toLocaleLowerCase().includes(caseQuery.trim().toLocaleLowerCase())));
   const status = (s: string) => <span className={'status status-' + s}>{tr(labels[s] || s.replaceAll('_', ' '))}</span>;
   const choice = async (reviewId: number, decision: string) => action(async () => {
     await api('/reviews/' + reviewId + '/decision', 'POST', { decision, notes });
@@ -312,7 +327,7 @@ export default function App() {
     </aside>
     <main className="main">
       <header className="topbar">
-        <div className="breadcrumb"><span className="breadcrumb-prefix">MUNIPERMIT <span>/</span></span> {tab === 'new' ? 'New application' : tab === 'dashboard' ? 'Dashboard' : tab === 'public' ? 'Public register' : tab === 'notifications' ? 'Notifications' : 'Applications'}</div>
+        <div className="breadcrumb"><span className="breadcrumb-prefix">MUNIPERMIT <span>/</span></span> {tr(tab === 'new' ? 'New application' : tab === 'dashboard' ? 'Director dashboard' : tab === 'audit' ? 'Audit log' : tab === 'public' ? 'Public register' : tab === 'notifications' ? 'Notifications' : 'Applications')}</div>
         <div className="top-right">
           <button className="quiet" aria-label="Change language" onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}>{language === 'en' ? 'العربية' : 'English'}</button>
           {account ? <><span className="identity"><span className="avatar" aria-hidden="true">{account.username.slice(0, 1).toUpperCase()}</span><span className="identity-text"><strong>{account.username}</strong><small>{tr(roles[account.role] || account.role)}</small></span></span><button className="quiet" onClick={logout}><LogOut size={17}/> Sign out</button></> : <span className="identity"><LockKeyhole size={15}/> Secure access</span>}
@@ -324,7 +339,7 @@ export default function App() {
         {message && <div className="notice" role="alert">{message}<button onClick={() => setMessage('')}>×</button></div>}
         {!account && tab !== 'public' && <div className="auth-wrapper"><div className="auth-panel">
           <span className="eyebrow">{tr("MUNICIPAL BUILDING PERMITS")}</span>
-          <h1>{formMode === 'login' ? 'Welcome back' : 'Create applicant account'}</h1>
+          <h1>{tr(formMode === 'login' ? 'Welcome back' : 'Create applicant account')}</h1>
           <p>{tr("Manage building permits with transparent, coordinated departmental reviews.")}</p>
           <form onSubmit={e => { e.preventDefault(); action(async () => {
             if (formMode === 'login') await login();
@@ -333,18 +348,19 @@ export default function App() {
             <label>{tr("Username")}<input required autoComplete="username" value={authValues.username} onChange={e => setAuthValues({ ...authValues, username: e.target.value })}/></label>
             {formMode === 'register' && <label>{tr("Email")}<input required type="email" value={authValues.email} onChange={e => setAuthValues({ ...authValues, email: e.target.value })}/></label>}
             <label>{tr("Password")}<input required type="password" minLength={formMode === 'register' ? 10 : 1} autoComplete={formMode === 'login' ? 'current-password' : 'new-password'} value={authValues.password} onChange={e => setAuthValues({ ...authValues, password: e.target.value })}/></label>
-            <button disabled={busy || !online} className="primary full" type="submit">{formMode === 'login' ? 'Sign in to portal' : 'Create account'}</button>
+            <button disabled={busy || !online} className="primary full" type="submit">{tr(formMode === 'login' ? 'Sign in to portal' : 'Create account')}</button>
           </form>
-          <button className="text-button" onClick={() => setFormMode(formMode === 'login' ? 'register' : 'login')}>{formMode === 'login' ? 'New applicant? Create account' : 'Already registered? Sign in'}</button>
+          <button className="text-button" onClick={() => setFormMode(formMode === 'login' ? 'register' : 'login')}>{tr(formMode === 'login' ? 'New applicant? Create account' : 'Already registered? Sign in')}</button>
           <p className="footnote">{tr("Municipal staff accounts are provisioned by the administrator.")}</p>
         </div></div>}
         {account && tab === 'applications' && <>
           <div className="page-heading"><div><span className="eyebrow">{tr("CASE MANAGEMENT")}</span><h1>{tr("Applications")}</h1><p>{tr("Review submitted cases, approvals and permit progress.")}</p></div><button className="outline" onClick={loadData}><RefreshCw size={17}/> Refresh</button></div>
-          <div className="summary"><div className="summary-card"><span>{tr("Total cases")}</span><strong>{cases.length}</strong><small>All applications</small></div><div className="summary-card"><span>{tr("In review")}</span><strong>{cases.filter(c => c.status === 'in_review').length}</strong><small>Under assessment</small></div><div className="summary-card"><span>{tr("Approved")}</span><strong>{cases.filter(c => c.status === 'approved').length}</strong><small>Permits approved</small></div></div>
+          <div className="summary"><div className="summary-card"><span><ClipboardCheck size={17}/>{tr("Total cases")}</span><strong>{cases.length}</strong><small>{tr('All applications')}</small></div><div className="summary-card"><span><RefreshCw size={17}/>{tr("In review")}</span><strong>{cases.filter(c => c.status === 'in_review').length}</strong><small>{tr('Under assessment')}</small></div><div className="summary-card"><span><ShieldCheck size={17}/>{tr("Approved")}</span><strong>{cases.filter(c => c.status === 'approved').length}</strong><small>{tr('Permits approved')}</small></div></div>
           <div className="workspace-grid"><div className="panel">
-            <div className="panel-header"><h2>{tr("Application list")}</h2><span>{cases.length} visible</span></div>
+            <div className="panel-header"><h2>{tr("Application list")}</h2><span aria-live="polite">{visibleCases.length} {tr('visible')}</span></div>
+            <div className="case-toolbar"><label className="case-search"><Search size={17} aria-hidden="true"/><input aria-label={tr('Search applications')} placeholder={tr('Search by case, name or address')} value={caseQuery} onChange={e => setCaseQuery(e.target.value)}/></label><select aria-label={tr('Filter by status')} value={caseStatus} onChange={e => setCaseStatus(e.target.value)}><option value="">{tr('All statuses')}</option>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{tr(label)}</option>)}</select></div>
             {cases.length === 0 ? <div className="empty">No applications available. {account.role === 'applicant' ? 'Submit your first application to begin.' : 'Cases appear here after submission.'}</div> :
-              <div className="table-wrap"><table><thead><tr><th>{tr("CASE")}</th><th>{tr("ADDRESS")}</th><th>{tr("ZONE")}</th><th>{tr("STATUS")}</th><th>{tr("REVIEW DAYS")}</th></tr></thead><tbody>{cases.map(c =>
+              visibleCases.length === 0 ? <div className="empty">{tr('No matching applications.')}<button className="text-button" onClick={() => { setCaseQuery(''); setCaseStatus(''); }}>{tr('Clear filters')}</button></div> : <div className="table-wrap"><table><thead><tr><th>{tr("CASE")}</th><th>{tr("ADDRESS")}</th><th>{tr("ZONE")}</th><th>{tr("STATUS")}</th><th>{tr("REVIEW DAYS")}</th></tr></thead><tbody>{visibleCases.map(c =>
                 <tr key={c.id} tabIndex={0} role="button" aria-label={'View application ' + c.id} className={selectedCase?.id === c.id ? 'selected' : ''} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(c); } }} onClick={() => setSelected(c)}><td><b>#{String(c.id).padStart(4, '0')}</b></td><td>{c.address}</td><td>{c.zone}</td><td>{status(c.status)}</td><td>{c.active_review_days}</td></tr>)}</tbody></table></div>}
           </div><div className="panel detail-panel"><div className="panel-header"><h2>{tr("Case details")}</h2></div>
             {!selectedCase ? <div className="empty">{tr("Select an application to view details and available actions.")}</div> : <>
