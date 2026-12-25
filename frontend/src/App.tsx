@@ -204,7 +204,7 @@ export default function App() {
 
   const action = async (fn: () => Promise<unknown>, refresh = true) => {
     setBusy(true); setMessage('');
-    try { await fn(); setMessage('Action completed successfully.'); if (refresh) await loadData(); }
+    try { await fn(); console.info('Action completed successfully.'); if (refresh) await loadData(); }
     catch (e) { setMessage((e as Error).message); }
     finally { setBusy(false); }
   };
