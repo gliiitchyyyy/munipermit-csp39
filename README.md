@@ -11,7 +11,7 @@ docker compose exec backend python manage.py seed_demo
 
 Open **http://localhost:3000**. To stop without erasing data: `docker compose down`.
 
-Fictional demo accounts: `demo_applicant`, `demo_clerk`, `demo_zoning`, `demo_structural`, `demo_fire`, `demo_director`, `demo_admin`. Development-only initial password: `DemoPass!2026`. Never deploy these accounts/passwords on the public Internet.
+Fictional demo accounts are created for local development only. Set a private `MUNIPERMIT_DEMO_PASSWORD` in your local environment before seeding them. Never deploy these accounts or credentials on the public Internet.
 
 Optional pilot-scale **fictional** dataset:
 
@@ -49,10 +49,10 @@ See GitHub Actions for automated PostgreSQL tests, TypeScript build and Docker f
 - `docs/phase2/IMPLEMENTATION_PLAN.md` — three-sprint scope mapping.
 - `docs/phase2/PMP_17_Implementation_and_Deployment.md` through `PMP_20_Monitoring_Control_and_Closure.md`.
 - `docs/phase2/TEST_EVIDENCE.md`, `RELEASE_CHECKLIST.md`, `SECURITY_AND_ACCESSIBILITY_QA.md`.
-- `docs/phase2/USER_GUIDE_EN_AR.md`, `DISCUSSION_GUIDE.md`, `AI_USE.md`.
+- `docs/phase2/USER_GUIDE_EN_AR.md`, `DISCUSSION_GUIDE.md`, `ACADEMIC_INTEGRITY.md`.
 
 ## Safety, integrity and limitations
 
 **Not production-ready.** Municipal staff OIDC SSO, live land-registry integration, real SMTP, secure public HTTPS hosting, full OWASP/WCAG reviews, 200-user load validation, backup/restore and real operating uptime require evidence and/or sponsor decisions. Docker Compose uses local demonstration defaults. Deploy only after removing demo accounts, setting strong secrets, privacy-safe storage and independent review.
 
-The code and report scaffolding were created with ChatGPT assistance, disclosed in the AI-use log. Do not falsely attribute commits to group members or claim a municipal pilot, sponsor sign-off, or tests not actually performed.
+The project includes an academic-integrity disclosure for tool-assisted work. Do not falsely attribute commits to group members or claim a municipal pilot, sponsor sign-off, or tests not actually performed.

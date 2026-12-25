@@ -24,13 +24,13 @@ Phase 1's worked example PV=3,600 / EV=3,300 / AC=3,450 is hypothetical and **mu
 
 | Change | Status | Impact |
 |---|---|---|
-| Initial Django/React/PostgreSQL implementation | Implemented on draft development branch | Must verify scope and non-functional requirements |
+| Initial Django/React/PostgreSQL implementation | Implemented and merged on `main` | Must verify scope and non-functional requirements |
 | Test-only staff identity provision (no municipal SSO) | Provisional / pending TA | Affects FR-01 and NFR-03 |
 | Calendar active-day clock, conditional approvals considered approving | Provisional / pending TA | Affects FR-04/05/07 and acceptance tests |
 
 ## 20.4 Evidence records
 
-Code, migration, initial tests and CI configuration exist in `phase2/mvp`; actual GitHub Actions test execution shall be recorded under `TEST_EVIDENCE.md` with run URL and commit. A successful CI build alone is *not* evidence of deployed performance, accessibility, security compliance, or sponsor approval.
+Code, migrations, tests and CI configuration exist on `main`; actual GitHub Actions test execution is recorded under `TEST_EVIDENCE.md` with run URLs and commits. A successful CI build alone is not evidence of accessibility, security compliance or sponsor approval.
 
 ## 20.5 Closure and lessons learned (pending)
 
@@ -39,4 +39,4 @@ Closure package: complete PMP 0–20, architecture evidence, release tag, passin
 
 ## 20.6 Verified deployment-preparation increment (24 December 2026)
 
-A configuration increment added split-host deployment settings without replacing the core Django/React/PostgreSQL application. GitHub Actions for commit `648f14fe161d4559c7f108744498cbb1859dc686` completed successfully: **33 automated backend tests, 85.39% application-code coverage and successful frontend checks/build**. The source is in the draft `phase2/mvp` branch. GitHub Actions verification constitutes CI evidence, **not** Vercel, Render or Neon provisioning and not a published MVP. Cloudflare R2 is not activated. No sponsorship approval, cloud spend, real production metrics, or pilot operation is recorded. A public-live release record can only be opened after actual provider resources, a verified URL and an HTTPS end-to-end demonstration exist.
+A configuration increment added split-host deployment settings without replacing the core Django/React/PostgreSQL application. The verified `main` commit `edbb2bc729a5671d3dad67e0c097dd17b248ef3d` passed **37 backend tests, 85.58% application-code coverage and frontend checks/build**. The public demonstration URLs were smoke-tested on 25 December 2026. No sponsor approval, long-term production metrics or pilot operation is recorded.

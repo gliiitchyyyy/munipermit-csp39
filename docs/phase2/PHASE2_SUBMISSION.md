@@ -8,7 +8,7 @@ This checklist applies to the group's **Phase 2 work only**. Phase 1 has already
 
 **2. GitHub repository link:** https://github.com/gliiitchyyyy/munipermit-csp39 . Invite the real teaching assistant as a collaborator. Do not share credentials publicly.
 
-**3. Working MVP demonstration:** run the Docker Compose project locally, show the actual React UI and the complete applicant → clerk → zoning/structural/fire → director path. The stable code is on branch `phase2/mvp` pending student review; do not suggest `main` contains it until PR #1 is merged.
+**3. Working MVP demonstration:** run the Docker Compose project locally or use the live demonstration URL, and show the complete applicant → clerk → zoning/structural/fire → director path. The stable code is on `main` after the Phase 2 merge.
 
 **4. Actual test evidence:** GitHub Actions run links, code coverage, one-click repeatable Docker smoke test, 200-user load result and backup/restore drill. See TEST_EVIDENCE.md. Capture application screenshots during a real demo; none should be fabricated.
 
@@ -18,7 +18,7 @@ This checklist applies to the group's **Phase 2 work only**. Phase 1 has already
 
 ## Results established on 23 December 2026
 
-- Backend: **28 passed**, **85.39%** application-only statement coverage (CI run 51393497623).
+- Backend: **37 passed**, **85.58%** application-code statement coverage (CI run 51482094333).
 - Frontend TypeScript and Vite build: passed in the same run.
 - Docker HTTP end-to-end application workflow: passed (run 51392302952).
 - 500 synthetic pilot-scale case records and 12 reviewers: passed in test environment.
@@ -31,7 +31,7 @@ Municipal SSO or accepted substitute; actual hosted cloud/university permanent d
 
 ## Prepare the live demo
 
-Install Docker Desktop, clone/check out `phase2/mvp`, run `docker compose up --build -d` and `docker compose exec backend python manage.py seed_demo`, open http://localhost:3000. Development-only test usernames are in README.md.
+Install Docker Desktop, clone `main`, run `docker compose up --build -d` and `docker compose exec backend python manage.py seed_demo`, then open http://localhost:3000. Development-only test usernames are in README.md. The hosted demonstration is `https://munipermit-csp39.vercel.app`.
 
 ## Why there are two report forms
 

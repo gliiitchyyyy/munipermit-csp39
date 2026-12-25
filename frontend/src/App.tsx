@@ -6,6 +6,7 @@ type Review = { id: number; department: string; decision: string; notes: string 
 type Case = { id: number; applicant_name: string; address: string; zone: string; floors: number; area: string; fee: string; status: string; active_review_days: number; reviews: Review[]; permit: null | { id: number; number: string; expires_at: string; conditions: string; extended: boolean } };
 type PublicPermit = { number: string; address: string; zone: string; issued_at: string; expires_at: string };
 type Notice = { id: number; category: string; message: string; created_at: string };
+type Audit = { id: number; actor_id: number | null; application_id: number | null; action: string; details: Record<string, unknown>; created_at: string };
 type Metrics = { by_status: { status: string; count: number }[]; average_review_days: number; decided_within_30_percent: number };
 
 const readToken = () => sessionStorage.getItem('munipermit-token') || '';
@@ -129,6 +130,13 @@ const arabic: Record<string, string> = {
   "English": "English",
   "MuniPermit": "MuniPermit",
   "Notifications": "الإشعارات",
+  "Audit log": "سجل التدقيق",
+  "AUDIT & GOVERNANCE": "التدقيق والحوكمة",
+  "Trace application and permit actions.": "تتبع إجراءات الطلبات والتصاريح.",
+  "ACTION": "الإجراء",
+  "ACTOR": "المنفذ",
+  "DATE": "التاريخ",
+  "No audit entries available.": "لا توجد سجلات تدقيق.",
   "ACCOUNT NOTICES": "تنبيهات الحساب",
   "Application updates and service reminders": "تحديثات الطلبات وتذكيرات الخدمة",
   "No notifications available.": "لا توجد إشعارات",
@@ -169,6 +177,7 @@ export default function App() {
   const [publicPermits, setPublicPermits] = useState<PublicPermit[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [auditEntries, setAuditEntries] = useState<Audit[]>([]);
   const [selected, setSelected] = useState<Case | null>(null);
   const [formMode, setFormMode] = useState<'login' | 'register'>('login');
   const [message, setMessage] = useState('');
@@ -196,6 +205,7 @@ export default function App() {
         const [me, list, notesList] = await Promise.all([api('/auth/me'), api('/applications'), api('/notifications')]);
         setAccount(me); setCases(list.results || list); setNotices(notesList);
         if (me.role === 'director' || me.role === 'admin') setMetrics(await api('/director/metrics'));
+        if (me.role === 'admin') setAuditEntries(await api('/admin/audit'));
       }
     } catch (e) { setMessage((e as Error).message); }
   }
@@ -285,6 +295,8 @@ export default function App() {
     if (!notes.trim()) throw new Error('Enter your information request in the notes field.');
     await api('/reviews/' + reviewId + '/information-requests', 'POST', { question: notes }); setSelected(null);
   });
+  const extendPermit = async (permitId: number) => action(() => api('/permits/' + permitId + '/extend', 'POST', {}));
+  const reportConstructionStart = async (permitId: number) => action(() => api('/permits/' + permitId + '/construction-start', 'POST', {}));
 
   return <div className="shell">
     <aside className="sidebar" aria-label="Primary navigation">
@@ -293,6 +305,7 @@ export default function App() {
       <button aria-current={tab === 'applications' ? 'page' : undefined} className={tab === 'applications' ? 'nav active' : 'nav'} onClick={() => setTab('applications')}><ClipboardCheck size={19}/> {tr('Applications')}</button>
       {account?.role === 'applicant' && <button aria-current={tab === 'new' ? 'page' : undefined} className={tab === 'new' ? 'nav active' : 'nav'} onClick={() => setTab('new')}><FilePlus2 size={19}/> {tr('New application')}</button>}
       {(account?.role === 'director' || account?.role === 'admin') && <button aria-current={tab === 'dashboard' ? 'page' : undefined} className={tab === 'dashboard' ? 'nav active' : 'nav'} onClick={() => setTab('dashboard')}><Landmark size={19}/> {tr('Director dashboard')}</button>}
+      {account?.role === 'admin' && <button aria-current={tab === 'audit' ? 'page' : undefined} className={tab === 'audit' ? 'nav active' : 'nav'} onClick={() => setTab('audit')}><ShieldCheck size={19}/> {tr('Audit log')}</button>}
       {account && <button aria-current={tab === 'notifications' ? 'page' : undefined} className={tab === 'notifications' ? 'nav active' : 'nav'} onClick={() => setTab('notifications')}><Bell size={19}/> {tr('Notifications')} ({notices.length})</button>}
       <button aria-current={tab === 'public' ? 'page' : undefined} className={tab === 'public' ? 'nav active' : 'nav'} onClick={() => setTab('public')}><Search size={19}/> {tr('Public register')}</button>
       <div className="sidebar-bottom"><span className="small-tag">SE440 / CSP39</span><div className="side-help">Academic demonstration.<br/>Fictional municipal data only.</div></div>
@@ -363,7 +376,7 @@ export default function App() {
               {account.role === 'applicant' && selectedCase.status === 'submitted' && <div className="action-box"><label>{tr("Payment receipt reference")}<input value={reference} onChange={e => setReference(e.target.value)}/></label><button className="primary" disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts', 'POST', { reference }))}>{tr("Record receipt")}</button></div>}
               {(account.role === 'clerk' || account.role === 'admin') && selectedCase.status === 'submitted' && <div className="actions"><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts/verify', 'POST', {}))}>{tr("Verify receipt")}</button><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: false, notes }))}>{tr('Return incomplete')}</button><button className="primary" disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: true }))}>{tr("Complete / Open reviews")}</button></div>}
               {account.role === 'director' && selectedCase.status === 'in_review' && <button disabled={busy} className="primary full" onClick={() => action(() => api('/applications/' + selectedCase.id + '/issue', 'POST', {}))}>{tr("Issue permit (requires 3 approvals)")}</button>}
-              {account.role === 'applicant' && selectedCase.status === 'approved' && <p className="footnote">Extension and construction start are available through the permit API.</p>}
+              {account.role === 'applicant' && selectedCase.permit && selectedCase.status === 'approved' && <div className="actions"><button disabled={busy || selectedCase.permit.extended} onClick={() => extendPermit(selectedCase.permit!.id)}>{tr('Extend by 6 months')}</button><button disabled={busy} onClick={() => reportConstructionStart(selectedCase.permit!.id)}>{tr('Report construction start')}</button></div>}
               {account.role === 'applicant' && selectedCase.status === 'info_requested' && <button className="primary" disabled={busy} onClick={() => action(async () => { const requests = await api('/applications/' + selectedCase.id + '/information-requests'); const item = requests.find((r: { replied_at: string | null }) => !r.replied_at); if (!item) throw new Error('No open information request.'); const response = prompt(item.question); if (response) await api('/information-requests/' + item.id + '/reply', 'POST', { response }); })}>{tr("Reply to information request")}</button>}
             </>}
           </div></div>
@@ -389,6 +402,7 @@ export default function App() {
         {account && tab === 'dashboard' && <><div className="page-heading"><div><span className="eyebrow">{tr("EXECUTIVE OVERVIEW")}</span><h1>{tr("Director dashboard")}</h1><p>{tr("Real-time application status and review performance.")}</p></div></div>
           <div className="summary"><div className="summary-card"><span>{tr("Average active review days")}</span><strong>{metrics?.average_review_days ?? '—'}</strong></div><div className="summary-card"><span>{tr("Decided within 30 days")}</span><strong>{metrics?.decided_within_30_percent ?? 0}%</strong></div><div className="summary-card"><span>{tr("Total applications")}</span><strong>{cases.length}</strong></div></div>
           <div className="panel metrics-panel"><h2>{tr("Applications by state")}</h2>{metrics?.by_status.map(m => <div className="metric-row" key={m.status}><span>{tr(labels[m.status] || m.status)}</span><div className="bar-track"><div style={{ width: Math.max(3, m.count / Math.max(cases.length, 1) * 100) + '%' }}/></div><b>{m.count}</b></div>)}</div></>}
+        {account?.role === 'admin' && tab === 'audit' && <><div className="page-heading"><div><span className="eyebrow">{tr('AUDIT & GOVERNANCE')}</span><h1>{tr('Audit log')}</h1><p>{tr('Trace application and permit actions.')}</p></div><button className="outline" onClick={loadData}><RefreshCw size={17}/> {tr('Refresh')}</button></div><div className="panel table-wrap"><table><thead><tr><th>ID</th><th>{tr('ACTION')}</th><th>{tr('CASE')}</th><th>{tr('ACTOR')}</th><th>{tr('DATE')}</th></tr></thead><tbody>{auditEntries.map(entry => <tr key={entry.id}><td>{entry.id}</td><td>{entry.action}</td><td>{entry.application_id ?? '—'}</td><td>{entry.actor_id ?? 'system'}</td><td>{new Date(entry.created_at).toLocaleString(language === 'ar' ? 'ar-JO' : 'en-GB')}</td></tr>)}</tbody></table>{auditEntries.length === 0 && <div className="empty">{tr('No audit entries available.')}</div>}</div></>}
         {tab === 'public' && <><div className="page-heading"><div><span className="eyebrow">{tr("TRANSPARENCY & TRUST")}</span><h1>{tr("Public permit register")}</h1><p>{tr("Verify issued building permits. Personal information is never displayed.")}</p></div><button className="outline" onClick={loadData}><RefreshCw size={17}/> Refresh</button></div>
           <div className="panel"><div className="panel-header"><h2>{tr("Issued permits")}</h2><span>{tr("Public records only")}</span></div><div className="table-wrap"><table><thead><tr><th>{tr("PERMIT NUMBER")}</th><th>{tr("LOCATION")}</th><th>{tr("ZONE")}</th><th>{tr("ISSUED")}</th><th>{tr("EXPIRES")}</th></tr></thead><tbody>{publicPermits.map(p => <tr key={p.number}><td><b>{p.number}</b></td><td>{p.address}</td><td>{p.zone}</td><td>{p.issued_at.slice(0, 10)}</td><td>{p.expires_at.slice(0, 10)}</td></tr>)}</tbody></table>{publicPermits.length === 0 && <div className="empty">{tr("No issued permits found.")}</div>}</div></div></>}
       </div>

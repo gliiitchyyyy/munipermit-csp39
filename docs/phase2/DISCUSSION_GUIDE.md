@@ -12,7 +12,7 @@ Each speaker explains roughly 1–2 minutes and hands off the demo. Allocate the
 | 2 | Applicant submission and clerk workflow | File upload, computed fee, paid receipt reference, completeness decision | Zone A/B/C, 3 documents and no review before verified receipt |
 | 3 | Parallel departmental reviews | Zoning/structural/fire roles; approvals and rejection | Three independent decisions, information request, 60-day reply and paused clock |
 | 4 | Permit lifecycle and dashboard | Director issue gate, permit validity, extension, public register | PostgreSQL trigger plus service checks; one year validity, single 6-month extension |
-| 5 | Quality, operations and limitations | GitHub CI, 28/28 tests, 85.39% coverage, 200-user load result | Failed p95 7,600 ms → fixed N+1 → p95 250 ms; backup/restore rehearsal and outstanding acceptance |
+| 5 | Quality, operations and limitations | GitHub CI, 37 tests, 85.58% coverage, 200-user load result | Failed p95 7,600 ms → fixed N+1 → p95 250 ms; backup/restore rehearsal and outstanding acceptance |
 
 ## Live demonstration (use fictional demo accounts only)
 
@@ -25,7 +25,7 @@ Each speaker explains roughly 1–2 minutes and hands off the demo. Allocate the
 7. Show public register without applicant personal details. Return as applicant, request the one six-month extension and verify that a second extension fails.
 8. Show tests and real GitHub Actions evidence. If the demo data is seeded (500 fictitious applications, 12 reviewers), identify it as **synthetic test data**, never as an actual municipal pilot.
 
-**Development-only demo accounts:** `demo_applicant`, `demo_clerk`, `demo_zoning`, `demo_structural`, `demo_fire`, `demo_director` and `demo_admin`, initial password `DemoPass!2026`. Never deploy these public.
+**Development-only demo accounts:** `demo_applicant`, `demo_clerk`, `demo_zoning`, `demo_structural`, `demo_fire`, `demo_director` and `demo_admin`. Set a private `MUNIPERMIT_DEMO_PASSWORD` locally before creating them. Never publish or deploy these credentials.
 
 ## Discussion questions and concise answers
 
@@ -53,7 +53,7 @@ A. Fee = max(50, 0.5 × area m²) JOD. Zone A permits four floors, B three, C tw
 A. A modular monolith is easier for a small team to implement, test and demonstrate. Django provides ORM, authentication and transactions; PostgreSQL provides the integrity trigger; React handles role-based screens.
 
 **Q. Which tests did you really run?**  
-A. A verified CI run passed 28 backend tests and measured 85.39% application-code coverage. A full-stack Docker HTTP smoke test passed. A synthetic 200-user read-only load test measured 250 ms p95 with 4,243 requests and zero failures after optimizing the public register.  
+A. The latest verified CI run passed 37 backend tests and measured 85.58% application-code coverage. A full-stack Docker HTTP smoke test passed. A synthetic 200-user read-only load test measured 250 ms p95 with 4,243 requests and zero failures after optimizing the public register.  
 عربي: هاي نتائج GitHub Actions الفعلية، مش أرقام افتراضية.
 
 **Q. What defect did you discover and fix?**  
@@ -66,7 +66,7 @@ A. No. The academic demo works, but real municipal SSO, production HTTPS hardeni
 A. Sections 17 implementation/deployment, 18 support/operations, 19 maintenance and 20 monitoring/control/closure. The implementation is supported by source commits and test evidence; handover and municipal acceptance remain planned.
 
 **Q. How was automation used?**  
-A. The project used AI assistance for drafts and code scaffolding, retained an appendix disclosing that assistance, and validates claims through actual GitHub tests. Students review and explain the final product; personal contributions are recorded only when they occurred.
+A. The project records tool-assisted drafting and code scaffolding in the academic-integrity disclosure, and validates claims through actual GitHub tests. Students review and explain the final product; personal contributions are recorded only when they occurred.
 
 ## Before presenting
 

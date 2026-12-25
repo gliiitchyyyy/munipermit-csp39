@@ -1,11 +1,11 @@
-# Phase 2 test evidence — 23 December 2026
+# Phase 2 test evidence — 25 December 2026
 
 **All outcomes below are taken from actual GitHub Actions runs, not hypothetical reports.**
 
 | ID | Scope | Observed evidence | Outcome |
 |---|---|---|---|
-| CI-01 | Django, migrations and 28 automated backend tests | [GitHub Actions run 51393497623](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51393497623), code commit `5558132f523b4ef044ec5daea374e4833d33874d` | **28/28 passed** |
-| CI-02 | Backend statement coverage excluding tests/migrations | Same run and commit | **85.39%**, exceeds NFR-08 target of 70% |
+| CI-01 | Django, migrations and automated backend tests | [GitHub Actions run 51482094333](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51482094333), merge commit `edbb2bc729a5671d3dad67e0c097dd17b248ef3d` | **37/37 passed** |
+| CI-02 | Backend statement coverage excluding tests/migrations | Same run and commit | **85.58%**, exceeds NFR-08 target of 70% |
 | CI-03 | TypeScript check and Vite React build | Same run | **Passed** |
 | E2E-01 | Docker Compose PostgreSQL/Django/React startup, HTTP applicant-to-director issue workflow and privacy checks | [Run 51392302952](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51392302952) | **Passed** |
 | PILOT-01 | 500 fictional applications plus initial 1 test case, 12 reviewer accounts, director metrics | [Extended QA run 51393497570](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51393497570) | **Passed; 501 cases, average 14.2 active review days** |
@@ -29,8 +29,8 @@
 No claims of formal sponsor approval, a completed pilot, or independent security certification are made.
 
 
-## CI-Online-Preparation — 24 December 2026
+## Live demonstration smoke — 25 December 2026
 
-Source commit `648f14fe161d4559c7f108744498cbb1859dc686`: [GitHub Actions run 51464833387](https://github.com/gliiitchyyyy/munipermit-csp39/actions/runs/51464833387) completed with **33 passing backend tests**, **85.39% backend application-code coverage**, and **passing React TypeScript/Vite checks**. Tests cover production configuration and private, opt-in fictional stage account bootstrap.
+The Vercel frontend `https://munipermit-csp39.vercel.app` loaded successfully, the Arabic/English toggle worked, and the public register displayed the seeded fictional permit. The Render API `https://munipermit-csp39-api.onrender.com/api/public/permits` returned HTTP 200 JSON.
 
-**Deployment evidence:** Not yet established. No live Vercel URL, Render service instance or Neon database has been created in connected hosting accounts. A passing CI job is not a public deployment test.
+The hosted demonstration is not evidence of municipal production acceptance, long-term uptime, live SSO, formal security certification or daily operational backups.
