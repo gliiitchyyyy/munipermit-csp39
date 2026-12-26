@@ -25,6 +25,7 @@ body{overflow-x:hidden}
 h1,h2,h3,h4,p,.page-heading>div,.section-heading,.detail-panel,.auth-panel{overflow-wrap:anywhere}
 .panel,.auth-panel,.page-heading>div,.detail-panel,.form-panel{min-width:0}
 .payment-note{margin:8px 24px 0;font-size:11px;color:#7c6b59}
+.key-values b,.review small,.actions button,.nav,.quiet{overflow-wrap:anywhere;word-break:break-word}
 
 /* Recover only documents lost on ephemeral hosting; available documents remain read-only. */
 .restore-box{margin:8px 23px 20px;padding:18px;background:#fff4dd;border:1px solid #e9d9ae;border-radius:13px;display:flex;flex-direction:column;align-items:flex-start;gap:11px}.restore-box strong{font-size:13px;color:#4a361d}.restore-box p{font-size:12px;margin:0;color:#6b563b}.restore-box input[type=file]{width:100%;min-height:44px;font-size:12px}.restore-box button{min-height:44px}
