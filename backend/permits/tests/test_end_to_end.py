@@ -31,10 +31,17 @@ def test_full_api_journey_and_private_public_projection():
     assert submitted.status_code == 201, submitted.data
     case_id = submitted.data["id"]
     assert submitted.data["fee"] == "100.00"
+    assert submitted.data["receipt"] is None
 
-    assert client.post(f"/api/applications/{case_id}/receipts", {"reference": "TEST-100"}).status_code == 200
+    recorded = client.post(f"/api/applications/{case_id}/receipts", {"reference": "TEST-100"})
+    assert recorded.status_code == 200
+    pending = client.get(f"/api/applications/{case_id}")
+    assert pending.data["receipt"] == {"reference": "TEST-100", "verified": False, "verified_at": None}
     client.force_authenticate(clerk)
     assert client.post(f"/api/applications/{case_id}/receipts/verify", {}).status_code == 200
+    verified = client.get(f"/api/applications/{case_id}")
+    assert verified.data["receipt"]["reference"] == "TEST-100"
+    assert verified.data["receipt"]["verified"] is True
     opened = client.post(f"/api/applications/{case_id}/completeness", {"complete": True}, format="json")
     assert opened.status_code == 200, opened.data
     assert opened.data["reviews"] == 3
