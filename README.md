@@ -50,9 +50,19 @@ See GitHub Actions for automated PostgreSQL tests, TypeScript build and Docker f
 - `docs/phase2/PMP_17_Implementation_and_Deployment.md` through `PMP_20_Monitoring_Control_and_Closure.md`.
 - `docs/phase2/TEST_EVIDENCE.md`, `RELEASE_CHECKLIST.md`, `SECURITY_AND_ACCESSIBILITY_QA.md`.
 - `docs/phase2/USER_GUIDE_EN_AR.md`, `DISCUSSION_GUIDE.md`, `ACADEMIC_INTEGRITY.md`.
+- `docs/phase2/CONTRIBUTION_RECORD.md` — named code/documentation contribution record.
 
 ## Safety, integrity and limitations
 
 **Not production-ready.** Municipal staff OIDC SSO, live land-registry integration, real SMTP, secure public HTTPS hosting, full OWASP/WCAG reviews, 200-user load validation, backup/restore and real operating uptime require evidence and/or sponsor decisions. Docker Compose uses local demonstration defaults. Deploy only after removing demo accounts, setting strong secrets, privacy-safe storage and independent review.
 
 The project includes an academic-integrity disclosure for tool-assisted work. Do not falsely attribute commits to group members or claim a municipal pilot, sponsor sign-off, or tests not actually performed.
+
+## Named contribution record
+
+The current code/documentation handover is recorded for **Eng. Mohammad Twait**
+(`mo.twait205@gmail.com`, `+962 79 150 1269`). This identifies the person
+responsible for reviewing and presenting the accepted Phase 2 source changes;
+it does not replace the repository history or invent contributions by any other
+team member. See `docs/phase2/CONTRIBUTION_RECORD.md` for the scope and the
+AI-use disclosure.
