@@ -9,12 +9,13 @@ class ApplicationSerializer(serializers.ModelSerializer):
     active_review_days = serializers.SerializerMethodField()
     reviews = serializers.SerializerMethodField()
     permit = serializers.SerializerMethodField()
+    receipt = serializers.SerializerMethodField()
 
     class Meta:
         model = Application
         fields = ["id", "applicant_name", "address", "zone", "floors", "area",
                   "site_plan", "structural_drawing", "ownership_deed", "fee",
-                  "status", "submitted_at", "active_review_days", "reviews", "permit"]
+                  "status", "submitted_at", "active_review_days", "reviews", "permit", "receipt"]
         read_only_fields = ["id", "status", "submitted_at"]
         extra_kwargs = {
             "site_plan": {"write_only": True},
@@ -59,6 +60,13 @@ class ApplicationSerializer(serializers.ModelSerializer):
         permit = Permit.objects.filter(application=obj).first()
         return {"id": permit.id, "number": permit.number, "expires_at": permit.expires_at,
                 "extended": permit.extended, "conditions": permit.conditions} if permit else None
+
+    def get_receipt(self, obj):
+        receipt = getattr(obj, "receipt", None)
+        if not receipt:
+            return None
+        return {"reference": receipt.reference, "verified": receipt.verified,
+                "verified_at": receipt.verified_at}
 
 
 class RegisterSerializer(serializers.ModelSerializer):
