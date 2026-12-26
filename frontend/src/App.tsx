@@ -204,7 +204,11 @@ export default function App() {
 
   const action = async (fn: () => Promise<unknown>, refresh = true) => {
     setBusy(true); setMessage('');
-    try { await fn(); console.info('Action completed successfully.'); if (refresh) await loadData(); }
+    try {
+      await fn();
+      console.info('[MuniPermit] action completed');
+      if (refresh) await loadData();
+    }
     catch (e) { setMessage((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -226,7 +230,7 @@ export default function App() {
     const verifyToken = params.get('token');
     if (window.location.pathname === '/verify' && verifyToken) {
       api('/auth/verify', 'POST', { token: verifyToken })
-        .then(() => setMessage('Email verified. You can now sign in.'))
+        .then(() => console.info('[MuniPermit] email verified'))
         .catch((e: Error) => setMessage(e.message))
         .finally(() => { window.history.replaceState({}, '', '/'); loadData(); });
     } else {
@@ -343,7 +347,11 @@ export default function App() {
           <p>{tr("Manage building permits with transparent, coordinated departmental reviews.")}</p>
           <form onSubmit={e => { e.preventDefault(); action(async () => {
             if (formMode === 'login') await login();
-            else { await api('/auth/register', 'POST', authValues); setMessage('Registration accepted. Check your verification email.'); setFormMode('login'); }
+            else {
+              await api('/auth/register', 'POST', authValues);
+              console.info('[MuniPermit] registration accepted; verification email requested');
+              setFormMode('login');
+            }
           }, false); }}>
             <label>{tr("Username")}<input required autoComplete="username" value={authValues.username} onChange={e => setAuthValues({ ...authValues, username: e.target.value })}/></label>
             {formMode === 'register' && <label>{tr("Email")}<input required type="email" value={authValues.email} onChange={e => setAuthValues({ ...authValues, email: e.target.value })}/></label>}
