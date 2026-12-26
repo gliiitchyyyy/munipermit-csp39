@@ -1,5 +1,7 @@
 /* Privacy-first PWA shell cache: never cache API responses or authenticated pages. */
-const VERSION='munipermit-static-v1';
+// Bump this whenever the deployed application shell changes so installed clients
+// do not keep serving an older JavaScript bundle from the static cache.
+const VERSION='munipermit-static-v2';
 const SHELL=['/offline.html','/icon.svg','/manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('munipermit-static-')&&key!==VERSION).map(key=>caches.delete(key)))),self.clients.claim()]));});
