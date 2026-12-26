@@ -3,7 +3,7 @@ import { Building2, ClipboardCheck, FilePlus2, Landmark, LockKeyhole, LogOut, Re
 
 type Account = { username: string; role: string; department: string; email?: string; token?: string };
 type Review = { id: number; department: string; decision: string; notes: string };
-type Case = { id: number; applicant_name: string; address: string; zone: string; floors: number; area: string; fee: string; status: string; active_review_days: number; reviews: Review[]; permit: null | { id: number; number: string; expires_at: string; conditions: string; extended: boolean } };
+type Case = { id: number; applicant_name: string; address: string; zone: string; floors: number; area: string; fee: string; status: string; active_review_days: number; reviews: Review[]; receipt: null | { reference: string; verified: boolean; verified_at: string | null }; permit: null | { id: number; number: string; expires_at: string; conditions: string; extended: boolean } };
 type PublicPermit = { number: string; address: string; zone: string; issued_at: string; expires_at: string };
 type Notice = { id: number; category: string; message: string; created_at: string };
 type Audit = { id: number; actor_id: number | null; application_id: number | null; action: string; details: Record<string, unknown>; created_at: string };
@@ -87,6 +87,11 @@ const arabic: Record<string, string> = {
   "Zone / Floors": "المنطقة / الطوابق",
   "Floor area": "المساحة",
   "Required fee": "الرسوم المطلوبة",
+  "Payment status": "حالة الدفع",
+  "Receipt recorded — clerk verification pending": "تم تسجيل الإيصال — بانتظار تحقق الموظف",
+  "Payment receipt verified": "تم التحقق من إيصال الدفع",
+  "No receipt recorded": "لم يتم تسجيل إيصال",
+  "Payment is recorded by receipt; online payment is outside this academic MVP.": "يتم تسجيل الدفع بواسطة إيصال؛ الدفع الإلكتروني خارج نطاق هذه النسخة الأكاديمية.",
   "Active review days": "أيام المراجعة الفعلية",
   "Department reviews": "مراجعات الأقسام",
   "Approve": "موافقة",
@@ -374,7 +379,8 @@ export default function App() {
             {!selectedCase ? <div className="empty">{tr("Select an application to view details and available actions.")}</div> : <>
               <div className="detail-top"><span className="eyebrow">APPLICATION #{selectedCase.id}</span>{status(selectedCase.status)}</div>
               <h3>{selectedCase.address}</h3>
-              <div className="key-values"><div><span>{tr("Applicant")}</span><b>{selectedCase.applicant_name}</b></div><div><span>{tr("Zone / Floors")}</span><b>{selectedCase.zone} · {selectedCase.floors}</b></div><div><span>{tr("Floor area")}</span><b>{selectedCase.area} m²</b></div><div><span>{tr("Required fee")}</span><b>{selectedCase.fee} JOD</b></div><div><span>{tr("Active review days")}</span><b>{selectedCase.active_review_days}</b></div></div>
+              <div className="key-values"><div><span>{tr("Applicant")}</span><b>{selectedCase.applicant_name}</b></div><div><span>{tr("Zone / Floors")}</span><b>{selectedCase.zone} · {selectedCase.floors}</b></div><div><span>{tr("Floor area")}</span><b>{selectedCase.area} m²</b></div><div><span>{tr("Required fee")}</span><b>{selectedCase.fee} JOD</b></div><div><span>{tr("Payment status")}</span><b>{selectedCase.receipt ? (selectedCase.receipt.verified ? tr('Payment receipt verified') : tr('Receipt recorded — clerk verification pending')) : tr('No receipt recorded')}</b></div><div><span>{tr("Active review days")}</span><b>{selectedCase.active_review_days}</b></div></div>
+              <p className="payment-note">{tr("Payment is recorded by receipt; online payment is outside this academic MVP.")}</p>
               
               <h4>{tr('Protected documents')}</h4>
               <div className="actions">
@@ -398,7 +404,7 @@ export default function App() {
                   <div className="actions"><button disabled={busy} onClick={() => choice(r.id, 'approved')}>{tr("Approve")}</button><button disabled={busy} onClick={() => choice(r.id, 'conditional')}>{tr("Condition")}</button><button disabled={busy} onClick={() => choice(r.id, 'rejected')}>{tr("Reject")}</button><button disabled={busy} onClick={() => info(r.id)}>{tr("Request info")}</button></div>}</div>)}
               {(account.role === 'reviewer' || account.role === 'clerk') && <label>{tr("Notes / reason")}<textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Reason, conditions or requested information"/></label>}
               {account.role === 'applicant' && selectedCase.status === 'submitted' && <div className="action-box"><label>{tr("Payment receipt reference")}<input value={reference} onChange={e => setReference(e.target.value)}/></label><button className="primary" disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts', 'POST', { reference }))}>{tr("Record receipt")}</button></div>}
-              {(account.role === 'clerk' || account.role === 'admin') && selectedCase.status === 'submitted' && <div className="actions"><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts/verify', 'POST', {}))}>{tr("Verify receipt")}</button><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: false, notes }))}>{tr('Return incomplete')}</button><button className="primary" disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: true }))}>{tr("Complete / Open reviews")}</button></div>}
+              {(account.role === 'clerk' || account.role === 'admin') && selectedCase.status === 'submitted' && <div className="actions"><button disabled={busy || !selectedCase.receipt || selectedCase.receipt.verified} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts/verify', 'POST', {}))}>{selectedCase.receipt?.verified ? tr("Payment receipt verified") : tr("Verify receipt")}</button><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: false, notes }))}>{tr('Return incomplete')}</button><button className="primary" disabled={busy || !selectedCase.receipt?.verified} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: true }))}>{tr("Complete / Open reviews")}</button></div>}
               {account.role === 'director' && selectedCase.status === 'in_review' && <button disabled={busy} className="primary full" onClick={() => action(() => api('/applications/' + selectedCase.id + '/issue', 'POST', {}))}>{tr("Issue permit (requires 3 approvals)")}</button>}
               {account.role === 'applicant' && selectedCase.permit && selectedCase.status === 'approved' && <div className="actions"><button disabled={busy || selectedCase.permit.extended} onClick={() => extendPermit(selectedCase.permit!.id)}>{tr('Extend by 6 months')}</button><button disabled={busy} onClick={() => reportConstructionStart(selectedCase.permit!.id)}>{tr('Report construction start')}</button></div>}
               {account.role === 'applicant' && selectedCase.status === 'info_requested' && <button className="primary" disabled={busy} onClick={() => action(async () => { const requests = await api('/applications/' + selectedCase.id + '/information-requests'); const item = requests.find((r: { replied_at: string | null }) => !r.replied_at); if (!item) throw new Error('No open information request.'); const response = prompt(item.question); if (response) await api('/information-requests/' + item.id + '/reply', 'POST', { response }); })}>{tr("Reply to information request")}</button>}
