@@ -6,7 +6,7 @@ The project team remains responsible for reviewing the source, validating the ev
 
 | Tool | Purpose | What was changed |
 | --- | --- | --- |
-| ChatGPT | Implementation assistance | Drafted and revised React/TypeScript screens, Django workflow scaffolding, integration code and selected refactors. |
+| ChatGPT | Implementation assistance | Drafted and revised React/TypeScript screens, Django workflow scaffolding, integration code, receipt-status UI and deployment alignment, and selected refactors. |
 | ChatGPT | Testing and review | Drafted automated test scenarios, reviewed defects and suggested corrections; actual test results are recorded separately. |
 | ChatGPT | Project documentation | Edited Phase 2 PMP sections, deployment notes, workflow and discussion documentation, and the final repository handover. |
 | ChatGPT | Presentation editing | Rebuilt the Phase 2 slides and configured Morph transitions; visual and file validation were performed, but native PowerPoint playback was not verified. |

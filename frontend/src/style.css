@@ -103,3 +103,11 @@ tbody tr:hover,tbody tr.selected { background:#fff7ec; }
   .case-toolbar select { max-width:100%; width:100%; }
 }
 html[dir="rtl"] h1,html[dir="rtl"] h2,html[dir="rtl"] h3,html[dir="rtl"] .eyebrow { letter-spacing:0; }
+
+/* Case details use a common inset, including the clerk's notes and receipt. */
+.detail-panel .case-notes{margin:16px 24px 18px;min-width:0}
+.detail-panel .case-notes textarea{display:block;width:100%;max-width:100%;min-width:0;resize:vertical;margin-top:8px;line-height:1.5}
+.receipt-reference{max-width:65%;overflow-wrap:anywhere;word-break:break-word}
+.receipt-form input{width:100%;max-width:100%;min-width:0}
+.receipt-help{margin:0 0 12px;font-size:12px;line-height:1.5;color:#6b635a}
+.clerk-gate .receipt-help{margin:8px 0 0}
