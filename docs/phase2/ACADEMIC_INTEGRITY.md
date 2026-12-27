@@ -2,7 +2,21 @@
 
 The project team remains responsible for reviewing the source, validating the evidence, explaining the design and recording each member's actual contribution. No student contribution, sponsor decision, test result or pilot outcome may be invented.
 
-During Phase 2, ChatGPT was used for code scaffolding, test scenario drafting, documentation editing and review support. The team must inspect and understand every accepted change before submission. GitHub Actions results, deployment observations and test output are reported only when they were actually recorded.
+## Generative AI-use appendix (CSP39 brief, p. 11)
+
+| Tool | Purpose | What was changed |
+| --- | --- | --- |
+| ChatGPT | Implementation assistance | Drafted and revised React/TypeScript screens, Django workflow scaffolding, integration code and selected refactors. |
+| ChatGPT | Testing and review | Drafted automated test scenarios, reviewed defects and suggested corrections; actual test results are recorded separately. |
+| ChatGPT | Project documentation | Edited Phase 2 PMP sections, deployment notes, workflow and discussion documentation, and the final repository handover. |
+| ChatGPT | Presentation editing | Rebuilt the Phase 2 slides and configured Morph transitions; visual and file validation were performed, but native PowerPoint playback was not verified. |
+
+An exact AI contribution percentage has not been independently measured. No
+percentage is asserted without a defensible measurement method and evidence.
+The course brief requires every use to be declared (tool, purpose and what was
+changed); the team must review and supplement this appendix for any additional
+use before submission. GitHub Actions results and deployment observations are
+reported only when actually recorded.
 
 This disclosure does not replace individual attribution. The group should confirm the final section owners, reviewers and repository contribution history before submitting the PMP.
 

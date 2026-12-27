@@ -26,7 +26,10 @@ def zone_allowed(zone, floors):
 
 
 def active_duration_days(intervals, now):
-    seconds = sum(max(0, (end or now) .__sub__(start).total_seconds()) for start, end in intervals)
+    seconds = sum(
+        max(0, ((end or now) - start).total_seconds())
+        for start, end in intervals
+    )
     return int(seconds // 86400)
 
 

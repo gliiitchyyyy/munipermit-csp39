@@ -2,6 +2,11 @@
 
 Building Permit Application & Review System for the academic municipal scenario. Source includes **React + TypeScript**, **Django REST Framework**, **PostgreSQL**, **Docker Compose** and verified automated workflows.
 
+## Live academic demo
+
+- [Application](https://munipermit-csp39.vercel.app) — Vercel frontend
+- [Public permit API](https://munipermit-csp39-api.onrender.com/api/public/permits) — Render backend with Neon PostgreSQL
+
 ## Quick start (local demo)
 
 ```bash
@@ -54,9 +59,9 @@ See GitHub Actions for automated PostgreSQL tests, TypeScript build and Docker f
 
 ## Safety, integrity and limitations
 
-**Not production-ready.** Municipal staff OIDC SSO, live land-registry integration, real SMTP, secure public HTTPS hosting, full OWASP/WCAG reviews, 200-user load validation, backup/restore and real operating uptime require evidence and/or sponsor decisions. Docker Compose uses local demonstration defaults. Deploy only after removing demo accounts, setting strong secrets, privacy-safe storage and independent review.
+**Not production-ready.** Municipal staff OIDC SSO, live land-registry integration, real SMTP, full OWASP/WCAG reviews, mixed-workload load validation, long-term backup evidence and real operating uptime remain pending. Academic HTTPS hosting, a synthetic read-only load test and a restore drill are documented separately. Docker Compose uses local demonstration defaults. Deploy only after removing demo accounts, setting strong secrets, privacy-safe storage and independent review.
 
-The project includes an academic-integrity disclosure for tool-assisted work. Do not falsely attribute commits to group members or claim a municipal pilot, sponsor sign-off, or tests not actually performed.
+See the [academic integrity appendix](docs/phase2/ACADEMIC_INTEGRITY.md) for the tool disclosure required by the course brief. Report actual contributions and verified evidence only.
 
 ## Named contribution record
 
@@ -64,5 +69,4 @@ The current code/documentation handover is recorded for **Eng. Mohammad Twait**
 (`mo.twait205@gmail.com`, `+962 79 150 1269`). This identifies the person
 responsible for reviewing and presenting the accepted Phase 2 source changes;
 it does not replace the repository history or invent contributions by any other
-team member. See `docs/phase2/CONTRIBUTION_RECORD.md` for the scope and the
-AI-use disclosure.
+team member. See `docs/phase2/CONTRIBUTION_RECORD.md` for the scope of the handover.

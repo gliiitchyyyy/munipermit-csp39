@@ -5,6 +5,9 @@ type Account = { username: string; role: string; department: string; email?: str
 type Review = { id: number; department: string; decision: string; notes: string };
 type Case = { id: number; applicant_name: string; address: string; zone: string; floors: number; area: string; fee: string; status: string; active_review_days: number; reviews: Review[]; receipt: null | { reference: string; verified: boolean; verified_at: string | null }; permit: null | { id: number; number: string; expires_at: string; conditions: string; extended: boolean } };
 type PublicPermit = { number: string; address: string; zone: string; issued_at: string; expires_at: string };
+type InformationRequest = { id: number; question: string; replied_at: string | null };
+type LoginResponse = Account & { token: string };
+type ApplicationList = Case[] | { results: Case[] };
 type Notice = { id: number; category: string; message: string; created_at: string };
 type Audit = { id: number; actor_id: number | null; application_id: number | null; action: string; details: Record<string, unknown>; created_at: string };
 type Metrics = { by_status: { status: string; count: number }[]; average_review_days: number; decided_within_30_percent: number };
@@ -13,22 +16,24 @@ const readToken = () => sessionStorage.getItem('munipermit-token') || '';
 // Vercel: VITE_API_BASE_URL=https://your-render-service.onrender.com
 // Docker local: unset it, and Vite continues to proxy /api to the backend.
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '') + '/api';
-async function api(path: string, method = 'GET', data?: object | FormData): Promise<any> {
+async function api<T = unknown>(path: string, method = 'GET', data?: object | FormData): Promise<T> {
   const form = data instanceof FormData;
+  const token = readToken();
   const response = await fetch(apiBase + path, {
     method,
     headers: {
-      ...(readToken() ? { Authorization: 'Token ' + readToken() } : {}),
+      ...(token ? { Authorization: 'Token ' + token } : {}),
       ...(!form && data ? { 'Content-Type': 'application/json' } : {}),
     },
     body: data ? (form ? data : JSON.stringify(data)) : undefined,
   });
-  const body = await response.json().catch(() => ({}));
+  const body: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const detail = body.detail || body.non_field_errors || body.error || body;
-    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    const fields = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    const detail = fields.detail || fields.non_field_errors || fields.error || body;
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail) || response.statusText);
   }
-  return body;
+  return body as T;
 }
 
 const labels: Record<string, string> = {
@@ -220,13 +225,13 @@ export default function App() {
 
   async function loadData() {
     try {
-      const result = await api('/public/permits');
+      const result = await api<PublicPermit[]>('/public/permits');
       setPublicPermits(result);
       if (readToken()) {
-        const [me, list, notesList] = await Promise.all([api('/auth/me'), api('/applications'), api('/notifications')]);
-        setAccount(me); setCases(list.results || list); setNotices(notesList);
-        if (me.role === 'director' || me.role === 'admin') setMetrics(await api('/director/metrics'));
-        if (me.role === 'admin') setAuditEntries(await api('/admin/audit'));
+        const [me, list, notesList] = await Promise.all([api<Account>('/auth/me'), api<ApplicationList>('/applications'), api<Notice[]>('/notifications')]);
+        setAccount(me); setCases(Array.isArray(list) ? list : list.results); setNotices(notesList);
+        if (me.role === 'director' || me.role === 'admin') setMetrics(await api<Metrics>('/director/metrics'));
+        if (me.role === 'admin') setAuditEntries(await api<Audit[]>('/admin/audit'));
       }
     } catch (e) { setMessage((e as Error).message); }
   }
@@ -244,7 +249,7 @@ export default function App() {
   }, []);
 
   const login = async () => {
-    const data = await api('/auth/login', 'POST', { username: authValues.username, password: authValues.password });
+    const data = await api<LoginResponse>('/auth/login', 'POST', { username: authValues.username, password: authValues.password });
     sessionStorage.setItem('munipermit-token', data.token);
     setAccount(data); await loadData();
   };
@@ -257,7 +262,7 @@ export default function App() {
     const data = new FormData();
     Object.entries(application).forEach(([key, value]) => data.append(key, value));
     Object.entries(files).forEach(([key, value]) => { if (value) data.append(key, value); });
-    const result = await api('/applications', 'POST', data);
+    const result = await api<Case>('/applications', 'POST', data);
     setSelected(result); setTab('applications');
   };
   
@@ -407,7 +412,7 @@ export default function App() {
               {(account.role === 'clerk' || account.role === 'admin') && selectedCase.status === 'submitted' && <div className="action-box clerk-gate"><strong>Clerk gate: verify payment and completeness before departmental review.</strong><div className="actions"><button disabled={busy || !selectedCase.receipt || selectedCase.receipt.verified} onClick={() => action(() => api('/applications/' + selectedCase.id + '/receipts/verify', 'POST', {}))}>{selectedCase.receipt?.verified ? tr("Payment receipt verified") : tr("Verify receipt")}</button><button disabled={busy} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: false, notes }))}>{tr('Return incomplete')}</button><button className="primary" disabled={busy || !selectedCase.receipt?.verified} onClick={() => action(() => api('/applications/' + selectedCase.id + '/completeness', 'POST', { complete: true }))}>{tr("Approve completeness & send to departments")}</button></div></div>}
               {account.role === 'director' && selectedCase.status === 'in_review' && <button disabled={busy} className="primary full" onClick={() => action(() => api('/applications/' + selectedCase.id + '/issue', 'POST', {}))}>{tr("Issue permit (requires 3 approvals)")}</button>}
               {account.role === 'applicant' && selectedCase.permit && selectedCase.status === 'approved' && <div className="actions"><button disabled={busy || selectedCase.permit.extended} onClick={() => extendPermit(selectedCase.permit!.id)}>{tr('Extend by 6 months')}</button><button disabled={busy} onClick={() => reportConstructionStart(selectedCase.permit!.id)}>{tr('Report construction start')}</button></div>}
-              {account.role === 'applicant' && selectedCase.status === 'info_requested' && <button className="primary" disabled={busy} onClick={() => action(async () => { const requests = await api('/applications/' + selectedCase.id + '/information-requests'); const item = requests.find((r: { replied_at: string | null }) => !r.replied_at); if (!item) throw new Error('No open information request.'); const response = prompt(item.question); if (response) await api('/information-requests/' + item.id + '/reply', 'POST', { response }); })}>{tr("Reply to information request")}</button>}
+              {account.role === 'applicant' && selectedCase.status === 'info_requested' && <button className="primary" disabled={busy} onClick={() => action(async () => { const requests = await api<InformationRequest[]>('/applications/' + selectedCase.id + '/information-requests'); const item = requests.find(r => !r.replied_at); if (!item) throw new Error('No open information request.'); const response = prompt(item.question); if (response) await api('/information-requests/' + item.id + '/reply', 'POST', { response }); })}>{tr("Reply to information request")}</button>}
             </>}
           </div></div>
         </>}

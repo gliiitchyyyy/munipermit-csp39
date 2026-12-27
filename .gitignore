@@ -12,3 +12,11 @@ htmlcov/
 backend/protected_uploads/
 backend/staticfiles/
 .DS_Store
+
+# Local credentials and generated build metadata
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.tsbuildinfo

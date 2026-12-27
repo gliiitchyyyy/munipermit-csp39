@@ -25,15 +25,11 @@ presentation. The clerk gate is intentionally ordered as:
 3. refer the same application to Zoning, Structural and Fire;
 4. allow the Director to issue only after all three approvals.
 
-## AI-use disclosure
+## Academic appendix
 
-ChatGPT was used as an implementation assistant for code scaffolding, test
-scenario drafting, documentation editing, UI review and presentation editing.
-Mohammad Twait remains responsible for reviewing the accepted diff, running the
-reported checks, explaining the design and correcting any defect found during
-the demo. No test result, sponsor approval, pilot outcome or team-member
-contribution is claimed here unless it is supported by the repository or the
-linked CI evidence.
+See [ACADEMIC_INTEGRITY.md](ACADEMIC_INTEGRITY.md) for the course-required
+tool, purpose and change disclosure. The group must confirm individual
+contributions against the Git history before submission.
 
 ## Evidence rule
 

@@ -1,10 +1,9 @@
-from datetime import timedelta
 from django.contrib.auth import authenticate, get_user_model
 from django.db.models import Count
 from django.http import FileResponse, Http404
 from pathlib import Path
 from django.utils import timezone
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes, parser_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -122,7 +121,6 @@ def get_case(pk):
     try:
         return Application.objects.get(pk=pk)
     except Application.DoesNotExist:
-        from django.http import Http404
         raise Http404
 
 
@@ -164,7 +162,6 @@ def review_decision(request, pk):
     try:
         review = DepartmentReview.objects.get(pk=pk)
     except DepartmentReview.DoesNotExist:
-        from django.http import Http404
         raise Http404
     result = decide_review(review, request.user, str(request.data.get("decision", "")),
                            str(request.data.get("notes", "")))
@@ -176,7 +173,6 @@ def information_request(request, pk):
     try:
         review = DepartmentReview.objects.get(pk=pk)
     except DepartmentReview.DoesNotExist:
-        from django.http import Http404
         raise Http404
     req = request_information(review, request.user, str(request.data.get("question", "")))
     return Response({"id": req.pk, "due_at": req.due_at}, status=201)
@@ -196,7 +192,6 @@ def information_reply(request, pk):
     try:
         info = InformationRequest.objects.select_related("review__application").get(pk=pk)
     except InformationRequest.DoesNotExist:
-        from django.http import Http404
         raise Http404
     req = reply_information(info, request.user, str(request.data.get("response", "")))
     return Response({"id": req.pk, "replied_at": req.replied_at})
@@ -213,7 +208,6 @@ def permit_extend(request, pk):
     try:
         permit = Permit.objects.get(pk=pk)
     except Permit.DoesNotExist:
-        from django.http import Http404
         raise Http404
     permit = extend_permit(permit, request.user)
     return Response({"expires_at": permit.expires_at, "extended": permit.extended})
@@ -224,7 +218,6 @@ def construction_start(request, pk):
     try:
         permit = Permit.objects.get(pk=pk)
     except Permit.DoesNotExist:
-        from django.http import Http404
         raise Http404
     permit = start_construction(permit, request.user)
     return Response({"started_at": permit.started_at})
