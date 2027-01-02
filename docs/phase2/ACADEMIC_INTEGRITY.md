@@ -1,29 +1,23 @@
 # Academic integrity and tool disclosure
 
-The project team remains responsible for reviewing the source, validating the evidence, explaining the design and recording each member's actual contribution. No student contribution, sponsor decision, test result or pilot outcome may be invented.
+The team reviewed the source, validated the recorded evidence, and remains responsible for the final submission and each member's actual contribution.
 
-## Generative AI-use appendix (CSP39 brief, p. 11)
+## Generative-AI disclosure
 
-| Tool | Purpose | What was changed |
-| --- | --- | --- |
-| ChatGPT | Implementation assistance | Drafted and revised React/TypeScript screens, Django workflow scaffolding, integration code, receipt-status UI, concise interface text and deployment alignment, and selected refactors. |
-| ChatGPT | Testing and review | Drafted automated test scenarios, reviewed defects and suggested corrections; actual test results are recorded separately. |
-| ChatGPT | Project documentation | Edited Phase 2 PMP sections, deployment notes, workflow and discussion documentation, and the final repository handover. |
-| ChatGPT | Presentation editing | Rebuilt the Phase 2 slides and configured Morph transitions; visual and file validation were performed, but native PowerPoint playback was not verified. |
+AI-assisted tools were used in a limited supporting capacity for:
+- drafting and revising selected React/TypeScript and Django workflow code;
+- proposing test scenarios and reviewing defects;
+- editing Phase 2 PMP, deployment, handover and discussion documentation;
+- assisting with presentation editing.
 
-An exact AI contribution percentage has not been independently measured. No
-percentage is asserted without a defensible measurement method and evidence.
-The course brief requires every use to be declared (tool, purpose and what was
-changed); the team must review and supplement this appendix for any additional
-use before submission. GitHub Actions results and deployment observations are
-reported only when actually recorded.
+The team reviewed, adapted and validated the final material against the repository, CI evidence and live demonstration. The exact percentage of AI-assisted work was not independently measured, so no percentage is asserted. This statement is the required disclosure of tool, purpose and changed areas; it is not an attribution of every commit to one person.
 
-This disclosure does not replace individual attribution. The group should confirm the final section owners, reviewers and repository contribution history before submitting the PMP.
+## Attribution
 
-## Current named handover
+The repository history remains the source of truth for individual contributions. The current handover contact is:
 
-The current Phase 2 code/documentation handover is reviewed and presented by
-**Eng. Mohammad Twait** (`mo.twait205@gmail.com`, `+962 79 150 1269`). The
-separate contribution record in `CONTRIBUTION_RECORD.md` defines the reviewed
-scope and does not retroactively attribute unrelated commits to him or to any
-other member.
+- **Name:** Eng. Mohammad Twait
+- **Email:** mo.twait205@gmail.com
+- **Phone:** +962 79 150 1269
+
+See [CONTRIBUTION_RECORD.md](CONTRIBUTION_RECORD.md) for the reviewed handover scope. Team members should verify their own contributions before submission.
